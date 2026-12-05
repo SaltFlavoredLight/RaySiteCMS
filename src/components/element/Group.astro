@@ -1,0 +1,126 @@
+---
+import "#src/styles/main.css";
+import "#src/styles/themes.css";
+
+
+interface Props {
+    /** Wrap means you push element to next one when overflow */
+    wrap?: "" | "wrap" | "wrap-reverse";
+    /** Take 100% in width, unavailable when vertical is true */
+    takeFull?: boolean;
+    /** Vertical direction */
+    vertical?: boolean;
+    /** Alignment options */
+    align?: "left" | "center" | "right" | "stretch" | "space evenly";
+    /** Length as width px when vertical, or height px when not vertical */
+    length?: number | string;
+    /** No margin bottom toggle, defaults to true */
+    noBottomMargin?: boolean;
+
+    stack?: Boolean | 'true' | 'false';
+}
+
+const {
+    wrap = "",
+    takeFull = false,
+    vertical = false,
+    align = "left",
+    length,
+    noBottomMargin = false,
+    stack = true
+} = Astro.props;
+
+// Format length to a valid CSS string (e.g. 100 -> "100px")
+const lengthValue =
+    length !== undefined
+        ? typeof length === "number"
+            ? `${length}px`
+            : length
+        : "";
+
+const isStacking = stack === 'true' || stack === true;
+
+
+// Process all classes cleanly in JS first
+const className = [
+    "groups",
+    wrap ? `wrap-${wrap}` : "",
+    takeFull && !vertical ? "take-full" : "",
+    vertical ? "vertical" : "horizontal",
+    `align-${align.replace(" ", "-")}`,
+    !noBottomMargin ? "has-margin" : "",
+    isStacking ? "stack" : "",
+]
+    .filter(Boolean)
+    .join(" ");
+
+
+---
+
+<div class={className}>
+    <slot />
+</div>
+
+<style define:vars={{ lengthValue }}>
+    .groups {
+        display: flex;
+        gap: var(--spacing-md);
+        padding: var(--spacing-m);
+        flex-wrap: nowrap;
+        flex-direction: row;
+        justify-content: flex-start;
+    }
+
+    .groups.has-margin {
+        margin-bottom: var(--spacing-sm);
+    }
+
+    /* Wrap variations */
+    .groups.wrap-wrap {
+        flex-wrap: wrap;
+    }
+    .groups.wrap-wrap-reverse {
+        flex-wrap: wrap-reverse;
+    }
+
+    /* Direction & Length variations using Astro's define:vars */
+    .groups.vertical {
+        flex-direction: column;
+        width: var(--lengthValue);
+    }
+
+    .groups.horizontal {
+        flex-direction: row;
+        height: var(--lengthValue);
+    }
+
+    /* Take Full (only applies when horizontal) */
+    .groups.take-full {
+        width: 100%;
+    }
+
+    /* Alignment variations */
+    .groups.align-left {
+        justify-content: flex-start;
+    }
+    .groups.align-center {
+        justify-content: center;
+    }
+    .groups.align-right {
+        justify-content: flex-end;
+    }
+    .groups.align-stretch {
+        justify-content: stretch;
+    }
+    .groups.align-space-evenly {
+        justify-content: space-evenly;
+    }
+
+    @media (max-width: 600px) {
+        .groups.stack {
+            display: flex;
+            flex-direction: column;
+            flex-wrap: nowrap;
+        }
+    }
+</style>

@@ -1,0 +1,99 @@
+---
+import "#src/styles/main.css";
+import "#src/styles/themes.css";
+
+import BrandLogo from "./BrandLogo.astro";
+import Nav from "./Nav.astro";
+import Hamburger from "./Hamburger.astro";
+import Button from "#components/element/Button.astro";
+
+interface Props {
+    landing?: boolean;
+    singlePage?: string;
+}
+
+const { landing = false } = Astro.props;
+
+const cta = !landing && Astro.props.singlePage === "works" && false;
+---
+
+<header>
+    <div class="header-inner">
+        <BrandLogo />
+
+        {!landing && <Nav />}
+
+        <div class="header-right">
+            {cta && (
+                <Button href="/works" format="bg">
+                    My Works
+                </Button>
+            )}
+            {!landing && <Hamburger />}
+        </div>
+    </div>
+</header>
+
+{!landing && <script>
+    const toggleButton = document.getElementById("menu-toggle");
+    const navMenu = document.getElementById("nav-menu");
+
+    toggleButton?.addEventListener("click", () => {
+        navMenu?.classList.toggle("active");
+        toggleButton?.classList.toggle("active");
+    });
+</script>}
+
+<style>
+    /* 1. Outer wrapper handles sticky positioning, full-width span, and desktop floating margins */
+    header {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        width: 100%;
+        background: var(--theme-primary);
+        border-bottom: 2px solid var(--theme-primary);
+    }
+
+    /* 2. Inner container handles max-width, absolute center alignment, padding, and flex */
+    header .header-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 60px;
+        max-width: 1300px;
+        margin: 0 auto;
+        color: var(--bg-primary);
+        padding: var(--spacing-xs);
+    }
+
+    /* Spacer container for mobile right side elements */
+    .header-right {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        padding-right: var(--spacing-md);
+        padding-left: var(--spacing-sm);
+    }
+
+    /** make it float */
+    @media (min-width: 900px) {
+        header {
+            top: var(--spacing-sm);
+            border-radius: var(--spacing-sm);
+            margin-top: var(--spacing-sm);
+            margin-left: var(--spacing-xl);
+            margin-right: var(--spacing-xl);
+            /* max-width: 1400px; */
+            /* width: calc(100% - (var(--spacing-md) * 2)); */
+            width: auto;
+            padding-left: var(--spacing-md);
+            padding-right: var(--spacing-md);
+        }
+
+        .header-right {
+            gap: var(--spacing-sm);
+            padding-right: 0;
+        }
+    }
+</style>

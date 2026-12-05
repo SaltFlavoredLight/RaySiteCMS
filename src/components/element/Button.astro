@@ -1,0 +1,54 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+// Extend HTMLAttributes for both anchor and button elements
+interface Props
+    extends HTMLAttributes<"button">, Omit<HTMLAttributes<"a">, "type"> {
+    /** (optional) The destination URL. If provided, renders as an <a> tag. */
+    href?: string;
+
+    /** (optional) The button's style format: general, fill, border, text, bg, black, or black-bold */
+    format?: string;
+
+    jsid?: string;
+
+    noBottomMargin?: boolean | "true" | "false";
+}
+
+import "#src/styles/main.css";
+import "#src/styles/themes.css";
+
+const {
+    href,
+    format = "fill",
+    jsid,
+    id,
+    class: className,
+    noBottomMargin = true,
+    ...attributes
+} = Astro.props;
+
+const isNoBottomMargin = noBottomMargin === true || noBottomMargin === "true";
+
+const finalStyle =
+    `btn-${format}` + (isNoBottomMargin ? " no-bottom-margin" : "");
+---
+
+{href ? (
+    <a
+        {...attributes}
+        href={href}
+        class:list={[finalStyle, className]}
+        id={id ?? jsid}
+    >
+        <slot />
+    </a>
+) : (
+    <button
+        {...attributes}
+        class:list={[finalStyle, className]}
+        id={id ?? jsid}
+    >
+        <slot />
+    </button>
+)}

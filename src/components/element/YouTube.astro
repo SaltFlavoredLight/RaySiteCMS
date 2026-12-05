@@ -1,0 +1,57 @@
+---
+import "#src/styles/main.css";
+import "#src/styles/themes.css";
+
+
+export interface Props {
+    id: string;
+    privacy?: boolean | "false" | "true";
+    title?: string;
+    noBottomMargin?: boolean | "false" | "true";
+}
+
+const {
+    id,
+    title = "YouTube video player",
+    noBottomMargin = false,
+    privacy = false,
+} = Astro.props;
+
+// Convert potential string booleans (from Astro attributes) into actual booleans
+const isPrivacy = privacy === true || privacy === "true";
+const isNoBottomMargin = noBottomMargin === true || noBottomMargin === "true";
+
+const embedUrl = isPrivacy
+    ? `https://www.youtube-nocookie.com/embed/${id}`
+    : `https://www.youtube.com/embed/${id}`;
+
+const className = ["video-container", !isNoBottomMargin ? "has-margin" : ""]
+    .filter(Boolean)
+    .join(" ");
+---
+
+<div class={className}>
+    <iframe
+        loading="lazy"
+        src={embedUrl}
+        title={title}
+        frameborder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allowfullscreen></iframe>
+</div>
+
+<style>
+    .video-container {
+        width: 100%;
+    }
+
+    .has-margin {
+        margin-bottom: var(--spacing-md);
+    }
+
+    .video-container iframe {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+    }
+</style>

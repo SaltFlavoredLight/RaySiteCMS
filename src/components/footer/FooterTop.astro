@@ -1,0 +1,45 @@
+---
+import "#src/styles/main.css";
+import "#src/styles/themes.css";
+
+
+import FooterNav from "./FooterNav.astro";
+import FooterProfile from "./FooterProfile.astro";
+---
+
+<div>
+    <FooterProfile />
+    <FooterNav />
+</div>
+
+<style>
+    div {
+        padding: var(--spacing-sm);
+        padding-top: var(--spacing-lg);
+
+        padding-left: var(--spacing-md);
+        padding-right: var(--spacing-md);
+        width: 100%;
+        max-width: 1400px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-sm);
+    }
+
+    @media (max-width: 800px) {
+        div {
+            align-items: center;
+            text-align: center;
+        }
+    }
+
+    @media (min-width: 800px) {
+        div {
+            gap: var(--spacing-lg);
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+        }
+    }
+</style>

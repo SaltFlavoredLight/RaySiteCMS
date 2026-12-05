@@ -1,0 +1,135 @@
+---
+interface Props {
+    /** Gap spacing option between items */
+    gap?: "" | "none" | "xs" | "sm" | "md" | "lg" | "xg";
+
+    /** Layout mode: Flex row (space-between) or Grid */
+    mode?: "flex" | "grid";
+
+    /** Column weight proportions for grid mode, e.g., [1, 1] or [1, 2, 1] */
+    columns?: number[];
+
+    /** Force 100% width across the container */
+    fullWidth?: boolean;
+
+    noBottomMargin?: boolean | "false" | "true";
+
+    /** Force items to stretch to match height (default: true) */
+    forceStretch?: boolean;
+}
+
+const {
+    gap = "md",
+    mode = "grid",
+    columns,
+    noBottomMargin = false,
+    fullWidth = false,
+    forceStretch = true,
+} = Astro.props;
+
+const isNoBottomMargin = (noBottomMargin === true || noBottomMargin === "true");
+
+// Map numeric array [1, 2, 1] to CSS fr units -> "1fr 2fr 1fr"
+const gridTemplateColumns = columns && columns.length > 0
+    ? columns.map((val) => `${val}fr`).join(" ")
+    : undefined;
+
+// Clean class builder
+const className = [
+    "layout-row",
+    gap ? `gap-${gap}` : "",
+    `mode-${mode}`,
+    fullWidth ? "full-width" : "",
+    !isNoBottomMargin ? `has-margin` : "",
+    forceStretch ? "force-stretch" : "",
+    columns && columns.length > 0 ? "has-custom-columns" : ""
+]
+    .filter(Boolean)
+    .join(" ");
+---
+
+<div 
+    class={className} 
+    style={gridTemplateColumns ? `--custom-grid-cols: ${gridTemplateColumns};` : undefined}
+>
+    <slot />
+</div>
+
+<style>
+    .layout-row {
+        box-sizing: border-box;
+        width: 100%;
+    }
+
+    /* Gap options mapped to theme variables */
+    .layout-row.gap-none {
+        gap: 0;
+    }
+    .layout-row.gap-xs {
+        gap: var(--spacing-xs, 0.25rem);
+    }
+    .layout-row.gap-sm {
+        gap: var(--spacing-sm, 0.5rem);
+    }
+    .layout-row.gap-md {
+        gap: var(--spacing-md, 1rem);
+    }
+    .layout-row.gap-lg {
+        gap: var(--spacing-lg, 1.5rem);
+    }
+    .layout-row.gap-xg {
+        gap: var(--spacing-xg, 2rem);
+    }
+
+    /* 1. Flex Mode (Row with space-between) */
+    .layout-row.mode-flex {
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    /* Flex Mode with Force Stretch */
+    .layout-row.mode-flex.force-stretch {
+        align-items: stretch;
+    }
+
+    .layout-row.mode-flex.force-stretch > * {
+        height: auto;
+    }
+
+    /* 2. Grid Mode */
+    .layout-row.mode-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    /* Dynamic column track injection via CSS variable */
+    .layout-row.mode-grid.has-custom-columns {
+        grid-template-columns: var(--custom-grid-cols);
+    }
+
+    .layout-row.mode-grid.force-stretch {
+        align-items: stretch;
+    }
+
+    /* Force Full Width Modifier */
+    .layout-row.full-width {
+        width: 100% !important;
+        max-width: none !important;
+    }
+
+    @media (max-width: 600px) {
+        .layout-row.mode-flex,
+        .layout-row.mode-grid {
+            display: flex;
+            flex-direction: column;
+            flex-wrap: nowrap;
+        }
+    }
+
+    .layout-row.has-margin {
+        margin-top: var(--spacing-md);
+        margin-bottom: var(--spacing-md);
+    }
+</style>

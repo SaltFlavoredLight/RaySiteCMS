@@ -1,0 +1,62 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "#layouts/BaseLayout.astro";
+
+const posts = (await getCollection("blog", ({ data }) => !data.draft))
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<BaseLayout title="Blog" description="All posts from Ray's blog." slug="/blog/">
+    <h1>Blog</h1>
+    {
+        posts.length ? (
+            <ul class="post-list">
+                {posts.map((post) => (
+                    <li>
+                        <article>
+                            <h2><a href={`/blog/${post.id}/`}>{post.data.title}</a></h2>
+                            <time datetime={post.data.pubDate.toISOString()}>
+                                {post.data.pubDate.toLocaleDateString("en", {
+                                    year: "numeric",
+                                    month: "long",
+                                    day: "numeric",
+                                    timeZone: "UTC",
+                                })}
+                            </time>
+                            <p>{post.data.description}</p>
+                        </article>
+                    </li>
+                ))}
+            </ul>
+        ) : (
+            <p>No posts published yet.</p>
+        )
+    }
+</BaseLayout>
+
+<style>
+    .post-list {
+        list-style: none;
+        display: grid;
+        gap: var(--spacing-md);
+        margin-top: var(--spacing-md);
+    }
+
+    article {
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: var(--spacing-md);
+    }
+
+    article h2 {
+        margin-bottom: var(--spacing-xs);
+    }
+
+    time {
+        color: var(--text-muted);
+        font-size: 0.9em;
+    }
+
+    article p {
+        margin-top: var(--spacing-xs);
+    }
+</style>

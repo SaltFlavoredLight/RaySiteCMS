@@ -1,0 +1,41 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "#layouts/BaseLayout.astro";
+import { getTagSlug } from "#lib/blog";
+
+const posts = await getCollection("blog", ({ data }) => !data.draft);
+const tags = new Map<string, number>();
+for (const post of posts) {
+    for (const tag of post.data.tags) {
+        tags.set(tag, (tags.get(tag) ?? 0) + 1);
+    }
+}
+const sortedTags = [...tags].sort(([a], [b]) => a.localeCompare(b));
+---
+
+<BaseLayout title="Tags" description="Browse blog posts by tag." slug="/tag/">
+    <h1>Tags</h1>
+    {
+        sortedTags.length ? (
+            <ul class="tag-list">
+                {sortedTags.map(([tag, count]) => (
+                    <li>
+                        <a href={`/tag/${getTagSlug(tag)}/`}>{tag}</a> ({count})
+                    </li>
+                ))}
+            </ul>
+        ) : (
+            <p>No tags yet.</p>
+        )
+    }
+</BaseLayout>
+
+<style>
+    .tag-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--spacing-sm) var(--spacing-md);
+        list-style: none;
+        margin-top: var(--spacing-md);
+    }
+</style>

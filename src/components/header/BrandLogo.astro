@@ -1,0 +1,49 @@
+---
+import "#src/styles/main.css";
+import "#src/styles/themes.css";
+
+
+import { Image } from "astro:assets";
+import logo from "#assets/logo.png";
+
+import { siteConfig } from '#config/siteConfig.js';
+---
+
+<a href="/" class="brand-container">
+    <Image src={logo} alt="Ray's Internet Avatar" loading="eager" loading="eager" class="avatar" />
+    <span class="site-title">{siteConfig.shortTitle}</span>
+</a>
+
+<style>
+    .site-title {
+        margin: 0;
+    }
+
+    .brand-container {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+    }
+
+    .avatar {
+        height: 100%;
+        width: auto;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        border-radius: var(--spacing-xs);
+    }
+
+    a {
+        text-decoration: none;
+        transition: all var(--transition-speed) ease-in-out;
+        font-size: var(--spacing-md);
+        font-weight: 600;
+        color: var(--bg-primary);
+        text-decoration: none;
+    }
+
+    a:hover {
+        color: var(--text-primary);
+    }
+</style>

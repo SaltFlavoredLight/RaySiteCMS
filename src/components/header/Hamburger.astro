@@ -1,0 +1,56 @@
+---
+import "#src/styles/main.css";
+import "#src/styles/themes.css";
+
+---
+
+<button class="hamburger" id="menu-toggle" aria-label="Toggle Navigation">
+    <span class="bar"></span>
+    <span class="bar"></span>
+    <span class="bar"></span>
+</button>
+
+<style>
+    /* --- Hamburger Button Styles (Mobile Default) --- */
+    .hamburger {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        width: 28px;
+        height: 20px;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 0;
+        z-index: 101;
+        flex-shrink: 0;
+        outline: none;
+    }
+
+    .hamburger .bar {
+        width: 100%;
+        height: 3px;
+        background-color: var(--bg-primary);
+        border-radius: 2px;
+        transition:
+            transform var(--transition-speed),
+            opacity var(--transition-speed);
+    }
+
+    /* Hamburger Animation when Active */
+    .hamburger.active .bar:nth-child(1) {
+        transform: translateY(8.5px) rotate(45deg);
+    }
+    .hamburger.active .bar:nth-child(2) {
+        opacity: 0;
+    }
+    .hamburger.active .bar:nth-child(3) {
+        transform: translateY(-8.5px) rotate(-45deg);
+    }
+
+    @media (min-width: 900px) {
+        .hamburger {
+            display: none;
+        }
+    }
+</style>
