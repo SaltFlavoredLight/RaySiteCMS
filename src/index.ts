@@ -1,5 +1,7 @@
 import { Hono } from 'hono'
 
+import globalTemplate from '../ref/global.html?raw'
+
 const textAssets = import.meta.glob<string>('/assets/**/*.{css,html,md,mjs,txt,xml}', {
 	eager: true,
 	query: '?raw',
@@ -14,6 +16,23 @@ const binaryAssets = import.meta.glob<string>('/assets/**/*.{ico,png,webp}', {
 const app = new Hono()
 
 app.get('/api/health', (c) => c.json({ ok: true }))
+
+const renderTheme = (html: string) => {
+	const openingTag = '<raysite:bodytemplate>'
+	const closingTag = '</raysite:bodytemplate>'
+	const contentStart = html.indexOf(openingTag)
+	const contentEnd = html.indexOf(closingTag, contentStart + openingTag.length)
+
+	if (contentStart === -1 || contentEnd === -1) return html
+
+	const content = html.slice(contentStart + openingTag.length, contentEnd)
+	const template = globalTemplate.replace(
+		'<raysite:main:content></raysite:main:content>',
+		content,
+	)
+
+	return `${html.slice(0, contentStart)}${template}${html.slice(contentEnd + closingTag.length)}`
+}
 
 // Serve imported files from the assets folder.
 app.on(['GET', 'HEAD'], '/*', (c) => {
@@ -31,7 +50,7 @@ app.on(['GET', 'HEAD'], '/*', (c) => {
 			txt: 'text/plain; charset=utf-8',
 			xml: 'application/xml; charset=utf-8',
 		}
-		return c.body(text, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
+		return c.body(renderTheme(text), 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
 	}
 
 	const dataUrl = binaryAssets[key] ?? binaryAssets[indexKey]
@@ -44,7 +63,7 @@ app.on(['GET', 'HEAD'], '/*', (c) => {
 
 app.notFound((c) => {
 	const text = textAssets[`/assets/404.html`]
-	return c.body(text, 200, { 'Content-Type': 'text/html; charset=utf-8' })
+	return c.body(renderTheme(text), 200, { 'Content-Type': 'text/html; charset=utf-8' })
 })
 
 app.onError((err, c) => {
