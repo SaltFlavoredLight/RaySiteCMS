@@ -17,21 +17,26 @@ const app = new Hono()
 
 app.get('/api/health', (c) => c.json({ ok: true }))
 
-const renderTheme = (html: string) => {
-	const openingTag = '<raysite:bodytemplate>'
-	const closingTag = '</raysite:bodytemplate>'
+const extractTemplateContent = (html: string, name: string) => {
+	const openingTag = `<raysite:${name}template>`
+	const closingTag = `</raysite:${name}template>`
 	const contentStart = html.indexOf(openingTag)
 	const contentEnd = html.indexOf(closingTag, contentStart + openingTag.length)
 
-	if (contentStart === -1 || contentEnd === -1) return html
+	if (contentStart === -1 || contentEnd === -1) return undefined
 
-	const content = html.slice(contentStart + openingTag.length, contentEnd)
-	const template = globalTemplate.replace(
-		'<raysite:main:content></raysite:main:content>',
-		content,
-	)
+	return html.slice(contentStart + openingTag.length, contentEnd)
+}
 
-	return `${html.slice(0, contentStart)}${template}${html.slice(contentEnd + closingTag.length)}`
+const renderTheme = (html: string) => {
+	const headContent = extractTemplateContent(html, 'head')
+	const mainContent = extractTemplateContent(html, 'body')
+
+	if (headContent === undefined || mainContent === undefined) return html
+
+	return globalTemplate
+		.replace('{{ raysite:head:content:HTML }}', headContent)
+		.replace('{{ raysite:main:content:HTML }}', mainContent)
 }
 
 // Serve imported files from the assets folder.
@@ -50,7 +55,8 @@ app.on(['GET', 'HEAD'], '/*', (c) => {
 			txt: 'text/plain; charset=utf-8',
 			xml: 'application/xml; charset=utf-8',
 		}
-		return c.body(renderTheme(text), 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
+		const responseText = extension === 'html' ? renderTheme(text) : text
+		return c.body(responseText, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
 	}
 
 	const dataUrl = binaryAssets[key] ?? binaryAssets[indexKey]
