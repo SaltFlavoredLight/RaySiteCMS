@@ -17,7 +17,7 @@
     "author": "Ray",
     "type": "module",
     "scripts": {
-        "live": "http-server -p 2239",
+        "live": "http-server -p 2239"
     },
     "dependencies": {
         "@astrojs/markdown-satteri": "^0.4.6",
@@ -29,5 +29,5 @@
     },
     "engines": {
         "node": ">=22.23.4"
-    },
+    }
 }
