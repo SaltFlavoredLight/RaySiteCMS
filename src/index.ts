@@ -1,15 +1,46 @@
 import { Hono } from 'hono'
-// Choose the import that matches your runtime:
-import { serveStatic } from 'hono/serve-static'
+
+const textAssets = import.meta.glob<string>('/assets/**/*.{css,html,md,mjs,txt,xml}', {
+	eager: true,
+	query: '?raw',
+	import: 'default',
+})
+const binaryAssets = import.meta.glob<string>('/assets/**/*.{ico,png,webp}', {
+	eager: true,
+	query: '?inline',
+	import: 'default',
+})
 
 const app = new Hono()
 
-// 1. Define all your regular routes FIRST
-app.get('/', (c) => c.text('Home Page'))
 app.get('/api/health', (c) => c.json({ ok: true }))
 
-// 2. Put static file serving at the BOTTOM as a fallback
-// Maps URL "/static/logo.png" -> local file "./static/logo.png"
-app.use('/*', serveStatic({ root: './assets' }))
+// Serve imported files from the assets folder.
+app.on(['GET', 'HEAD'], '/*', (c) => {
+	const path = c.req.path === '/' ? '/index.html' : c.req.path
+	const key = `/assets${path}`
+	const indexKey = `/assets${path.replace(/\/+$/, '')}/index.html`
+	const text = textAssets[key] ?? textAssets[indexKey]
+
+	if (text !== undefined) {
+		const extension = (key in textAssets ? key : indexKey).split('.').pop() ?? ''
+		const contentTypes: Record<string, string> = {
+			css: 'text/css; charset=utf-8',
+			html: 'text/html; charset=utf-8',
+			md: 'text/markdown; charset=utf-8',
+			mjs: 'text/javascript; charset=utf-8',
+			txt: 'text/plain; charset=utf-8',
+			xml: 'application/xml; charset=utf-8',
+		}
+		return c.body(text, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
+	}
+
+	const dataUrl = binaryAssets[key] ?? binaryAssets[indexKey]
+	if (!dataUrl) return c.notFound()
+
+	const [metadata, base64] = dataUrl.split(',', 2)
+	const content = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
+	return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
+})
 
 export default app
