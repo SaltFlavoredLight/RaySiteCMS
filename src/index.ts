@@ -1,46 +1,46 @@
 import { Hono } from 'hono'
 
+const textAssets = import.meta.glob<string>('/assets/**/*.{css,html,md,mjs,txt,xml}', {
+	eager: true,
+	query: '?raw',
+	import: 'default',
+})
+const binaryAssets = import.meta.glob<string>('/assets/**/*.{ico,png,webp}', {
+	eager: true,
+	query: '?inline',
+	import: 'default',
+})
+
 const app = new Hono()
 
-const HTML = `
+app.get('/api/health', (c) => c.json({ ok: true }))
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>My App</title>
-    <link rel="stylesheet" href="/style.css">
-</head>
-<body>
-    <h1>Hello World</h1>
-    <script src="/script.js"></script>
-</body>
-</html>
+// Serve imported files from the assets folder.
+app.on(['GET', 'HEAD'], '/*', (c) => {
+	const path = c.req.path === '/' ? '/index.html' : c.req.path
+	const key = `/assets${path}`
+	const indexKey = `/assets${path.replace(/\/+$/, '')}/index.html`
+	const text = textAssets[key] ?? textAssets[indexKey]
 
-`
+	if (text !== undefined) {
+		const extension = (key in textAssets ? key : indexKey).split('.').pop() ?? ''
+		const contentTypes: Record<string, string> = {
+			css: 'text/css; charset=utf-8',
+			html: 'text/html; charset=utf-8',
+			md: 'text/markdown; charset=utf-8',
+			mjs: 'text/javascript; charset=utf-8',
+			txt: 'text/plain; charset=utf-8',
+			xml: 'application/xml; charset=utf-8',
+		}
+		return c.body(text, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
+	}
 
-const CSS = `
+	const dataUrl = binaryAssets[key] ?? binaryAssets[indexKey]
+	if (!dataUrl) return c.notFound()
 
-body {
-    background: black;
-    color: white;
-}
-
-`
-
-const JS = `
-
-console.log('Hello World!')
-
-`
-
-app.get('/', (c) => c.html(HTML))
-
-app.get('/style.css', (c) => c.body(CSS, 200, {
-    'Content-Type': 'text/css; charset=utf-8'
-}))
-
-app.get('/script.js', (c) => c.body(JS, 200, {
-    'Content-Type': 'application/javascript; charset=utf-8'
-}))
+	const [metadata, base64] = dataUrl.split(',', 2)
+	const content = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
+	return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
+})
 
 export default app
