@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import BaseLayout from "#layouts/BaseLayout.astro";
+import { getTagSlug } from "#lib/blog";
 
 const posts = (await getCollection("blog", ({ data }) => !data.draft))
     .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
@@ -8,6 +9,7 @@ const posts = (await getCollection("blog", ({ data }) => !data.draft))
 
 <BaseLayout title="Blog" description="All posts from Ray's blog." slug="/blog/">
     <h1>Blog</h1>
+    <p><a href="/tag/">Browse all tags →</a></p>
     {
         posts.length ? (
             <ul class="post-list">
@@ -24,6 +26,13 @@ const posts = (await getCollection("blog", ({ data }) => !data.draft))
                                 })}
                             </time>
                             <p>{post.data.description}</p>
+                            {post.data.tags.length > 0 && (
+                                <ul class="tags" aria-label="Tags">
+                                    {post.data.tags.map((tag) => (
+                                        <li><a href={`/tag/${getTagSlug(tag)}/`}>{tag}</a></li>
+                                    ))}
+                                </ul>
+                            )}
                         </article>
                     </li>
                 ))}
@@ -58,5 +67,13 @@ const posts = (await getCollection("blog", ({ data }) => !data.draft))
 
     article p {
         margin-top: var(--spacing-xs);
+    }
+
+    .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--spacing-xs);
+        list-style: none;
+        margin-top: var(--spacing-sm);
     }
 </style>

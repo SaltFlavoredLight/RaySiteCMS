@@ -2,6 +2,9 @@
 title: Hello!
 date: 2025-01-01
 description: A small example blog post.
+tags:
+  - Site Updates
+  - Writing
 ---
 
 Welcome to my blog! This is an example post written in Markdown.
