@@ -1,0 +1,10 @@
+# Hello Everyone!
+User-agent: *
+Disallow: /cdn-cgi # Unless you want Information from Cloudflare.
+Disallow: /jesus # Easter egg: future project information may appear here.
+Disallow: /hidden
+
+# This is normal Sitemap.
+Sitemap: https://rayzhi.me/sitemap-0.xml
+
+# As I growing in Jesus, I know I must update my-self, in everything (Nov. 2026)
