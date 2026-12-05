@@ -11,3 +11,5 @@ Here are a few things you can do:
 - Share ideas and updates
 - Add **bold** or *italic* text
 - Include a [link](https://example.com)
+
+Love the Lord your God with all your heart, and with all your soul, and with all your mind.

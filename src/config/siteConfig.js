@@ -33,36 +33,16 @@ export const siteConfig = {
 
     // 7. Footer Sitemap
     footerMap: [
-        {
-            name: "About me",
-            lists: [
-                {
-                    href: "/about/",
-                    name: "Who Am I?",
-                },
-                {
-                    href: "/about/faq",
-                    name: "FAQ",
-                },
-                {
-                    href: "/youtube",
-                    name: "YouTube",
-                }
-            ]
-        },
     ],
 
     // 8. Header Tree
     pageTree: [
-        { title: "Blog", href: "/blog/" },
-        { title: "About Me", href: "/about/" },
-        { title: "Projects", href: "/projects/" },
-        { title: "Youtube", href: "/youtube/" },
+        { title: "Blog", href: "/blog/" }
     ],
 
     globalAnnouncement: {
         message: "I just published New Website! thank you for your support!",
-        link: "/moving-from-old-website",
+        link: "/",
         updatedAt: Math.round(Date.now() / 60_000) * 60_000,
     },
 
