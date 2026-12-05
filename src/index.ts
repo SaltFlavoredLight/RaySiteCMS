@@ -17,7 +17,7 @@ app.get('/api/health', (c) => c.json({ ok: true }))
 
 // Serve imported files from the assets folder.
 app.on(['GET', 'HEAD'], '/*', (c) => {
-	const path = c.req.path === '/' ? '/index.html' : c.req.path
+	const path = c.req.path
 	const key = `/assets${path}`
 	const indexKey = `/assets${path.replace(/\/+$/, '')}/index.html`
 	const text = textAssets[key] ?? textAssets[indexKey]
@@ -43,7 +43,8 @@ app.on(['GET', 'HEAD'], '/*', (c) => {
 })
 
 app.notFound((c) => {
-    return c.body('404 Not Found', 404)
+	const text = textAssets[`/assets/404.html`]
+	return c.body(text, 200, { 'Content-Type': 'text/html; charset=utf-8' })
 })
 
 app.onError((err, c) => {
