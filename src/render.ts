@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 
-import globalTemplate from '/src/theme/base.html?raw'
+import globalTemplate from '/src/theme/base.html?raw';
+import inputs from '/src/options';
 
 const textAssets = import.meta.glob<string>('/assets/**/*.{css,html,md,mjs,txt,xml}', {
 	eager: true,
@@ -15,6 +16,7 @@ const binaryAssets = import.meta.glob<string>('/assets/**/*.{ico,png,webp}', {
 
 const app = new Hono()
 
+// 1. Your original extraction function (kept temporarily as requested)
 const extractTemplateContent = (html: string, name: string) => {
 	const openingTag = `<raysite:${name}template>`
 	const closingTag = `</raysite:${name}template>`
@@ -26,15 +28,53 @@ const extractTemplateContent = (html: string, name: string) => {
 	return html.slice(contentStart + openingTag.length, contentEnd)
 }
 
-const renderTheme = (html: string) => {
+// 2. The new dynamic renderer using colon-splitting and regex
+const renderDynamicTemplate = (template: string, data: any) => {
+	return template.replace(/\{\{([\s\S]*?)\}\}/g, (match, pathString) => {
+		const keys = pathString.split(':').map(k => k.trim());
+		let current = data;
+
+		// Skip 'raysite' namespace prefix if it's not a root key
+		if (keys.length > 0 && current && !(keys[0] in current) && keys[0].toLowerCase() === 'raysite') {
+			keys.shift();
+		}
+
+		for (const key of keys) {
+			if (current == null) return '';
+
+			// Case-insensitive fallback match (e.g., 'HTML' vs 'html')
+			let targetKey = key;
+			if (!(key in current)) {
+				const matched = Object.keys(current).find(k => k.toLowerCase() === key.toLowerCase());
+				if (matched) targetKey = matched;
+			}
+
+			current = current[targetKey];
+		}
+
+		return current !== undefined && current !== null ? current : '';
+	});
+}
+
+// 3. The updated renderTheme function combining both worlds
+const renderTheme = (html: string, globalTemplate: string) => {
 	const headContent = extractTemplateContent(html, 'head')
 	const mainContent = extractTemplateContent(html, 'body')
 
 	if (headContent === undefined || mainContent === undefined) return html
 
-	return globalTemplate
-		.replace('{{ raysite:head:content:HTML }}', headContent)
-		.replace('{{ raysite:main:content:HTML }}', mainContent)
+	// Build the object tree matching your schema format from the extracted strings
+	const pageData = {
+		head: {
+			content: { html: headContent }
+		},
+		main: {
+			content: { html: mainContent }
+		}
+	}
+
+	// Run through the new dynamic template engine
+	return renderDynamicTemplate(globalTemplate, pageData)
 }
 
 // Serve imported files from the assets folder.
