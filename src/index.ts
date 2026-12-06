@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 
-import globalTemplate from '../ref/global.html?raw'
+import globalTemplate from '/src/theme/base.html?raw'
 
 const textAssets = import.meta.glob<string>('/assets/**/*.{css,html,md,mjs,txt,xml}', {
 	eager: true,
