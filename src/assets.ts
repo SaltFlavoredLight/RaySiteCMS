@@ -116,9 +116,198 @@ app.get('/*', (c) => {
 // #endregion
 
 // #region Errors
+const text404 = /* html */`<raysite:headtemplate>
+    <title>Oops!! | Rayzhi</title>
+    <meta name="description"
+        content="A Website About Ray. Hi! This is Ray and I love to share something! you are welcome to my website!">
+    <link rel="canonical" href="http://localhost:2237/"><!-- Open Graph / Social Sharing SEO -->
+    <meta property="og:title" content="Oops!!">
+    <meta property="og:description"
+        content="A Website About Ray. Hi! This is Ray and I love to share something! you are welcome to my website!">
+    <meta property="og:url" content="http://localhost:2237/">
+    <style>
+        .card.astro-jup77dnq {
+            --bg-color-default: var(--bg-surface);
+            --bg-color-border: var(--border-color);
+            --text-color-default: var(--text-primary);
+            --bg-color-hover: var(--bg-alt);
+            --text-color-hover: inherit;
+            color: var(--text-color-default);
+            background-color: var(--bg-color-default);
+            border: 1px solid var(--bg-color-border);
+            padding: var(--spacing-md);
+            border-radius: var(--border-radius);
+            width: 100%;
+            height: fit-content;
+            transition: all .2s ease-in-out;
+            transform: translateY(0);
+            box-shadow: 0 6px 20px #0003
+        }
+
+        .card-content.astro-jup77dnq :not(h1, h2, h3, h4, h5, h6, a) {
+            color: inherit
+        }
+
+        div.astro-jup77dnq.has-margin {
+            margin-top: var(--spacing-md);
+            margin-bottom: var(--spacing-md)
+        }
+
+        div.astro-jup77dnq.padding-more {
+            padding-top: var(--spacing-lg);
+            padding-bottom: var(--spacing-lg)
+        }
+
+        div.astro-jup77dnq.padding-none {
+            padding-top: 0;
+            padding-bottom: 0
+        }
+
+        div.astro-jup77dnq.padding-bottom {
+            padding-top: 0
+        }
+
+        div.astro-jup77dnq.theme-dark {
+            --bg-color-default: var(--text-primary);
+            --bg-color-border: var(--border-color);
+            --text-color-default: var(--bg-primary);
+            --bg-color-hover: var(--text-muted);
+            --text-color-hover: var(--bg-primary)
+        }
+
+        div.astro-jup77dnq.theme-border {
+            --bg-color-default: transparent;
+            --bg-color-border: var(--border-color);
+            --text-color-default: inherit;
+            --bg-color-hover: var(--bg-surface);
+            --text-color-hover: inherit
+        }
+
+        div.astro-jup77dnq.theme-middle {
+            --bg-color-default: var(--bg-alt);
+            --bg-color-border: var(--border-color);
+            --text-color-default: inherit;
+            --bg-color-hover: var(--theme-primary);
+            --text-color-hover: var(--bg-primary)
+        }
+
+        div.astro-jup77dnq.theme-bold {
+            --bg-color-default: var(--theme-primary);
+            --bg-color-border: var(--border-color);
+            --text-color-default: var(--bg-primary);
+            --bg-color-hover: var(--bg-alt);
+            --text-color-hover: inherit
+        }
+
+        div.astro-jup77dnq.borderless {
+            border: 0
+        }
+
+        div.astro-jup77dnq.hover-move:hover {
+            transform: translateY(-4px)
+        }
+
+        div.astro-jup77dnq.hover-color:hover {
+            background-color: var(--bg-color-hover);
+            color: var(--text-color-hover)
+        }
+
+        div.astro-jup77dnq.hover-both:hover {
+            background-color: var(--bg-color-hover);
+            color: var(--text-color-hover);
+            transform: translateY(-4px);
+            box-shadow: 4px 10px 24px #00000059
+        }
+
+        div.astro-jup77dnq.full {
+            height: 100%
+        }
+
+        .groups.astro-yqfz6d7k {
+            gap: var(--spacing-md);
+            padding: var(--spacing-m);
+            flex-flow: row;
+            justify-content: flex-start;
+            display: flex
+        }
+
+        .groups.astro-yqfz6d7k.has-margin {
+            margin-bottom: var(--spacing-sm)
+        }
+
+        .groups.astro-yqfz6d7k.wrap-wrap {
+            flex-wrap: wrap
+        }
+
+        .groups.astro-yqfz6d7k.wrap-wrap-reverse {
+            flex-wrap: wrap-reverse
+        }
+
+        .groups.astro-yqfz6d7k.vertical {
+            width: var(--lengthValue);
+            flex-direction: column
+        }
+
+        .groups.astro-yqfz6d7k.horizontal {
+            height: var(--lengthValue);
+            flex-direction: row
+        }
+
+        .groups.astro-yqfz6d7k.take-full {
+            width: 100%
+        }
+
+        .groups.astro-yqfz6d7k.align-left {
+            justify-content: flex-start
+        }
+
+        .groups.astro-yqfz6d7k.align-center {
+            justify-content: center
+        }
+
+        .groups.astro-yqfz6d7k.align-right {
+            justify-content: flex-end
+        }
+
+        .groups.astro-yqfz6d7k.align-stretch {
+            justify-content: stretch
+        }
+
+        .groups.astro-yqfz6d7k.align-space-evenly {
+            justify-content: space-evenly
+        }
+
+        @media (width<=600px) {
+            .groups.astro-yqfz6d7k.stack {
+                flex-flow: column;
+                display: flex
+            }
+        }
+    </style>
+</raysite:headtemplate>
+<raysite:bodytemplate>
+    <h1>Oops!!</h1>
+    <p><strong>There is Noting Here......</strong></p>
+    <div class="card has-margin full  astro-jup77dnq">
+        <div class="card-content astro-jup77dnq">
+            <p><strong>The Common Reason can be:</strong></p>
+            <ul>
+                <li>A Typo in URL.</li>
+                <li>Page have been removed.</li>
+                <li>I got an error when updating.</li>
+            </ul>
+        </div>
+    </div>
+    <p>But it's OK, I can let you go back to Home Page</p>
+    <div class="groups horizontal align-left has-margin stack astro-yqfz6d7k" style=""><a href="/"
+            class="btn-fill no-bottom-margin"> Home Page </a></div>
+    <hr>
+    <p>Error Code: 404 - Not Found</p><small> Dear St. Anthony, please come around; This
+        webpage is lost and cannot be found</small>
+</raysite:bodytemplate>`;
+
 app.notFound((c) => {
-	const text = textAssets[`/assets/404.html`]
-	return c.body(renderTheme(text, globalTemplate) + '<p>This is from Old Tempalte</p>', 200, { 'Content-Type': 'text/html; charset=utf-8' })
+	return c.body(renderTheme(text404, globalTemplate) + '<p>This is from Old Tempalte</p>', 200, { 'Content-Type': 'text/html; charset=utf-8' })
 })
 
 app.onError((err, c) => {
