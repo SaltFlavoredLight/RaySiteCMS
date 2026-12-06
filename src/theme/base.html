@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/raysite-static/theme/styles.css">
 </head>
 
-<body class="theme-rose astro-z4jru4n3">
+<body class="theme-purple astro-z4jru4n3">
     <!-- Header Logic -->
     <header class="astro-aairvxrv">
         <div class="header-inner astro-aairvxrv"><a href="/" class="brand-container astro-srtuqefe"><img
@@ -256,7 +256,7 @@
             o = `weight-customizer-choice`,
             s = 86400,
             c = new Set(Array.from(a, e => e.value)),
-            l = Array.from(a).find(e => e.checked)?.value ?? a[0]?.value,
+            l = Array.from(c).find(e => document.body.classList.contains(`theme-${e}`)) ?? Array.from(a).find(e => e.checked)?.value ?? a[0]?.value,
             u = () => `Path=/; SameSite=Lax${location.protocol === `https:` ? `; Secure` : ``}`,
             d = () => {
                 document.cookie = `${o}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; ` + u()
