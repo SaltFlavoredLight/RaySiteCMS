@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
 
 import globalTemplate from '/src/theme/base.html?raw';
-import inputs from '/src/options';
 
 const textAssets = import.meta.glob<string>('/assets/**/*.{css,html,md,mjs,txt,xml}', {
 	eager: true,
@@ -14,7 +13,16 @@ const binaryAssets = import.meta.glob<string>('/assets/**/*.{ico,png,webp}', {
 	import: 'default',
 })
 
-const app = new Hono()
+const themeTextAssets = import.meta.glob<string>('/src/theme/static/**/*.{css,html,md,mjs,txt,xml}', {
+	eager: true,
+	query: '?raw',
+	import: 'default',
+})
+const themeBinaryAssets = import.meta.glob<string>('/src/theme/static/**/*.{ico,png,webp}', {
+	eager: true,
+	query: '?inline',
+	import: 'default',
+})
 
 // 1. Your original extraction function (kept temporarily as requested)
 const extractTemplateContent = (html: string, name: string) => {
@@ -70,15 +78,63 @@ const renderTheme = (html: string, globalTemplate: string) => {
 		},
 		main: {
 			content: { html: mainContent }
-		}
+		},
+        settings: {
+            logoPath: {
+                type: 'image',
+                name: 'logo.png',
+                path: '/raysite-static/users/image/logo.png',
+            }
+        }
 	}
 
 	// Run through the new dynamic template engine
 	return renderDynamicTemplate(globalTemplate, pageData)
 }
 
+const app = new Hono()
+
+// system static assets - no one here.
+app.get('/raysite-static/system/*', (c) => {
+    return c.notFound()
+})
+
+// theme static assets - no one here.
+app.get('/raysite-static/theme/*', (c) => {
+	const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
+
+	// Target suffix to look for
+	const targetSuffix = `src/theme/static/${cleanPath}`
+	const indexTargetSuffix = `src/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
+
+	// Find matching key dynamically in the theme asset maps.
+	const textKey = Object.keys(themeTextAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
+	const binaryKey = Object.keys(themeBinaryAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
+
+	if (textKey) {
+		const text = themeTextAssets[textKey]
+		const extension = textKey.split('.').pop() ?? ''
+		const contentTypes: Record<string, string> = {
+			css: 'text/css; charset=utf-8',
+			html: 'text/html; charset=utf-8',
+			mjs: 'text/javascript; charset=utf-8',
+			txt: 'text/plain; charset=utf-8',
+			xml: 'application/xml; charset=utf-8',
+		}
+		const responseText = extension === 'html' ? renderTheme(text, globalTemplate) : text
+		return c.body(responseText, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
+	}
+
+	const dataUrl = binaryKey ? themeBinaryAssets[binaryKey] : ""
+	if (!dataUrl) return c.notFound()
+
+	const [metadata, base64] = dataUrl.split(',', 2)
+	const content = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
+	return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
+})
+
 // Serve imported files from the assets folder.
-app.on(['GET', 'HEAD'], '/*', (c) => {
+app.get('/*', (c) => {
 	const path = c.req.path
 	const key = `/assets${path}`
 	const indexKey = `/assets${path.replace(/\/+$/, '')}/index.html`
@@ -93,7 +149,7 @@ app.on(['GET', 'HEAD'], '/*', (c) => {
 			txt: 'text/plain; charset=utf-8',
 			xml: 'application/xml; charset=utf-8',
 		}
-		const responseText = extension === 'html' ? renderTheme(text) : text
+		const responseText = extension === 'html' ? renderTheme(text, globalTemplate) : text
 		return c.body(responseText, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
 	}
 
@@ -107,7 +163,7 @@ app.on(['GET', 'HEAD'], '/*', (c) => {
 
 app.notFound((c) => {
 	const text = textAssets[`/assets/404.html`]
-	return c.body(renderTheme(text), 200, { 'Content-Type': 'text/html; charset=utf-8' })
+	return c.body(renderTheme(text, globalTemplate), 200, { 'Content-Type': 'text/html; charset=utf-8' })
 })
 
 app.onError((err, c) => {
