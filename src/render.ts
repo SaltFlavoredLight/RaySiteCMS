@@ -172,50 +172,6 @@ app.get('/raysite-static/uploads/*', (c) => {
 	return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
 })
 
-
-// #region assets
-
-// Serve imported files from the assets folder.
-const textAssets = import.meta.glob<string>('/assets/**/*.{css,html,md,mjs,txt,xml}', {
-	eager: true,
-	query: '?raw',
-	import: 'default',
-})
-const binaryAssets = import.meta.glob<string>('/assets/**/*.{ico,png,webp}', {
-	eager: true,
-	query: '?inline',
-	import: 'default',
-})
-
-app.get('/*', (c) => {
-	const path = c.req.path
-	const key = `/assets${path}`
-	const indexKey = `/assets${path.replace(/\/+$/, '')}/index.html`
-	const text = textAssets[key] ?? textAssets[indexKey]
-
-	if (text !== undefined) {
-		const extension = (key in textAssets ? key : indexKey).split('.').pop() ?? ''
-		const contentTypes: Record<string, string> = {
-			css: 'text/css; charset=utf-8',
-			html: 'text/html; charset=utf-8',
-			mjs: 'text/javascript; charset=utf-8',
-			txt: 'text/plain; charset=utf-8',
-			xml: 'application/xml; charset=utf-8',
-		}
-		const responseText = extension === 'html' ? renderTheme(text, globalTemplate) : text
-		return c.body(responseText, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
-	}
-
-	const dataUrl = binaryAssets[key] ?? binaryAssets[indexKey]
-	if (!dataUrl) return c.notFound()
-
-	const [metadata, base64] = dataUrl.split(',', 2)
-	const content = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
-	return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
-})
-
-// #endregion
-
 // #region Errors
 app.notFound((c) => {
 	const text = textAssets[`/assets/404.html`]
