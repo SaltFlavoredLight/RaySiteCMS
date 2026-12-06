@@ -8,14 +8,14 @@
     {{ raysite:head:content:HTML }}
     <meta name="keywords" content="Ray, Website, Personal">
     <link rel="alternate" type="application/rss+xml" title="Ray's Blog" href="/rss.xml">
-    <link rel="stylesheet" href="/assets/styles.css">
+    <link rel="stylesheet" href="/raysite-static/theme/styles.css">
 </head>
 
-<body class="theme-rose astro-z4jru4n3">
+<body class="theme-purple astro-z4jru4n3">
     <!-- Header Logic -->
     <header class="astro-aairvxrv">
         <div class="header-inner astro-aairvxrv"><a href="/" class="brand-container astro-srtuqefe"><img
-                    src="/assets/logo.webp" alt="Ray's Internet Avatar" loading="eager" decoding="async"
+                    src="{{ raysite:settings:logoPath:path }}" alt="Ray's Internet Avatar" loading="eager" decoding="async"
                     width="432" height="432" class="avatar astro-srtuqefe"><span
                     class="site-title astro-srtuqefe">Ray</span></a>
             <div class="nav astro-xegrh3pe" id="nav-menu"><a href="/blog/" class="astro-xegrh3pe">Blog</a></div>
@@ -40,7 +40,7 @@
     <footer class="astro-ouf554di">
         <div class="astro-qi3k3skb">
             <div class="site-info astro-qi7myv7y">
-                <div class="profile-link astro-qi7myv7y"><img src="/assets/logo.webp" alt="Ray's Avatar"
+                <div class="profile-link astro-qi7myv7y"><img src="{{ raysite:settings:logoPath:path }}" alt="Ray's Avatar"
                         loading="lazy" decoding="async" width="432" height="432" class="avatar astro-qi7myv7y">
                     <h2 class="astro-qi7myv7y">Ray - Official Website</h2>
                     <p class="astro-qi7myv7y">I love Math, Computer Science and Arts. Developer of web projects.</p>
@@ -256,7 +256,7 @@
             o = `weight-customizer-choice`,
             s = 86400,
             c = new Set(Array.from(a, e => e.value)),
-            l = Array.from(a).find(e => e.checked)?.value ?? a[0]?.value,
+            l = Array.from(c).find(e => document.body.classList.contains(`theme-${e}`)) ?? Array.from(a).find(e => e.checked)?.value ?? a[0]?.value,
             u = () => `Path=/; SameSite=Lax${location.protocol === `https:` ? `; Secure` : ``}`,
             d = () => {
                 document.cookie = `${o}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; ` + u()

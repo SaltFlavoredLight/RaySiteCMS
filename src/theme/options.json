@@ -1,0 +1,10 @@
+{
+    "name": "My Theme",
+    "createdBy": "Salt Flavored Light",
+    "settings": {
+        "logoPath": {
+            "description": "Path to the logo image file.",
+            "type": "assets"
+        }
+    }
+}
