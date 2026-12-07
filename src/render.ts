@@ -171,8 +171,17 @@ app.get('/raysite-static/uploads/*', (c) => {
 	return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
 })
 
-// all other route - place holder right now.
+// all other route - place holder right now.\
+const usersTextAssets = import.meta.glob<string>('/src/users/**/*.{css,html,md,mjs,txt,xml}', {
+	eager: true,
+	query: '?raw',
+	import: 'default',
+})
+
 app.get('*', (c) => {
+
+
+
     return c.notFound()
 })
 
