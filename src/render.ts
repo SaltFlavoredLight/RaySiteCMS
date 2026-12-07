@@ -193,7 +193,7 @@ app.get('/*', (c) => {
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
 
     // Handle root path ("") explicitly
-    const targetSuffix = cleanPath ? `src/users/pages/${cleanPath}` : 'src/users/pages/index.md';
+    const targetSuffix = cleanPath ? `src/users/pages/${cleanPath}.md` : 'src/users/pages/index.md';
     const indexTargetSuffix = cleanPath ? `src/users/pages/${cleanPath}/index.md` : 'src/users/pages/index.md';
 
     const markdownKey = Object.keys(pagesInMarkdown).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix));
@@ -240,7 +240,7 @@ app.get('/*', (c) => {
 // #region Errors
 
 app.notFound((c) => {
-    const targetSuffix = `src/users/pages/404.md`;
+    const targetSuffix = `/src/users/pages/404.md`;
     const markdown = pagesInMarkdown[targetSuffix] ?? `
         --- \n\n
         title: Page did not exist \n\n
