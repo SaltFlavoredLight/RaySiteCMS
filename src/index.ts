@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 
+/*
 import publicRenderer from './render'
 import AssetsServer from './assets'
 
@@ -12,3 +13,7 @@ app.route('/', publicRenderer)
 app.route('/', AssetsServer)
 
 export default app
+*/
+
+import publicRenderer from './render'
+export default publicRenderer

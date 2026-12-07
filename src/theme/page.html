@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="http://localhost:2237/favicon.png" type="image/x-icon">
     <meta property="og:image" content="http://localhost:2237/cover.png">
-    <title>Hello! | Rayzhi</title>
-    <meta name="description" content="A small example blog post.">
-    <link rel="canonical" href="http://localhost:2237/blog/hello/"><!-- Open Graph / Social Sharing SEO -->
-    <meta property="og:title" content="Hello!">
-    <meta property="og:description" content="A small example blog post.">
-    <meta property="og:url" content="http://localhost:2237/blog/hello/">
+    <title>{{ raysite:meta:title }} | Rayzhi</title>
+    <meta name="description" content="{{ raysite:meta:description }}">
+    <link rel="canonical" href="{{ raysite:meta:url }}" />
+    <meta property="og:title" content="{{ raysite:meta:title }}">
+    <meta property="og:description" content="{{ raysite:meta:description }}">
+    <meta property="og:url" content="{{ raysite:meta:url }}">
     <style>
         .dates.astro-jo55ryrt {
             gap: var(--spacing-xs);
@@ -30,13 +30,6 @@
 
         .post-content.astro-jo55ryrt {
             margin-top: var(--spacing-lg)
-        }
-
-        .post-content.astro-jo55ryrt p,
-        .post-content.astro-jo55ryrt ul,
-        .post-content.astro-jo55ryrt ol,
-        .post-content.astro-jo55ryrt blockquote {
-            margin-bottom: var(--spacing-md)
         }
     </style>
     <meta name="keywords" content="Ray, Website, Personal">
@@ -66,6 +59,8 @@
     </script>
 
     <main class="astro-z4jru4n3">
+        <h1>{{ raysite:meta:title }}</h1>
+        <hr>
         {{ raysite:content:HTML }}
     </main>
 
