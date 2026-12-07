@@ -74,14 +74,7 @@ const renderTheme = (html: string, globalTemplate: string) => {
         main: {
             content: { html: mainContent }
         },
-        settings: {
-            logoPath: {
-                type: 'image',
-                name: 'logo.webp',
-                path: '/raysite-static/uploads/logo.webp',
-            },
-            theme: 'green'
-        }
+        settings: siteSettings
     }
     // Run through the new dynamic template engine
     return renderDynamicTemplate(globalTemplate, pageData)
