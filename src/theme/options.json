@@ -5,6 +5,11 @@
         "logoPath": {
             "description": "Path to the logo image file.",
             "type": "assets"
+        },
+        "theme": {
+            "description": "Theme color for the site.",
+            "type": "string",
+            "default": "rose"
         }
     }
 }

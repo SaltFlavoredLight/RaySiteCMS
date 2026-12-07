@@ -2,19 +2,7 @@ import { Hono } from 'hono'
 
 import globalTemplate from '/src/theme/base.html?raw';
 
-// 1. Your original extraction function (kept temporarily as requested)
-const extractTemplateContent = (html: string, name: string) => {
-	const openingTag = `<raysite:${name}template>`
-	const closingTag = `</raysite:${name}template>`
-	const contentStart = html.indexOf(openingTag)
-	const contentEnd = html.indexOf(closingTag, contentStart + openingTag.length)
-
-	if (contentStart === -1 || contentEnd === -1) return undefined
-
-	return html.slice(contentStart + openingTag.length, contentEnd)
-}
-
-// 2. The new dynamic renderer using colon-splitting and regex
+// #region Template Rendering Engine
 const renderDynamicTemplate = (template: string, data: any) => {
 	return template.replace(/\{\{([\s\S]*?)\}\}/g, (match, pathString) => {
 		const keys = pathString.split(':').map((k: string) => k.trim());
@@ -41,8 +29,19 @@ const renderDynamicTemplate = (template: string, data: any) => {
 		return current !== undefined && current !== null ? current : '';
 	});
 }
+// #endregion
 
-// 3. The updated renderTheme function combining both worlds
+const extractTemplateContent = (html: string, name: string) => {
+	const openingTag = `<raysite:${name}template>`
+	const closingTag = `</raysite:${name}template>`
+	const contentStart = html.indexOf(openingTag)
+	const contentEnd = html.indexOf(closingTag, contentStart + openingTag.length)
+
+	if (contentStart === -1 || contentEnd === -1) return undefined
+
+	return html.slice(contentStart + openingTag.length, contentEnd)
+}
+
 const renderTheme = (html: string, globalTemplate: string) => {
 	const headContent = extractTemplateContent(html, 'head')
 	const mainContent = extractTemplateContent(html, 'body')
@@ -62,10 +61,10 @@ const renderTheme = (html: string, globalTemplate: string) => {
                 type: 'image',
                 name: 'logo.webp',
                 path: '/raysite-static/uploads/logo.webp',
-            }
+            },
+            theme: 'green'
         }
 	}
-
 	// Run through the new dynamic template engine
 	return renderDynamicTemplate(globalTemplate, pageData)
 }

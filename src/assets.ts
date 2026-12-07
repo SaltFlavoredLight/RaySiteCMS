@@ -44,30 +44,30 @@ const renderDynamicTemplate = (template: string, data: any) => {
 
 // 3. The updated renderTheme function combining both worlds
 const renderTheme = (html: string, globalTemplate: string) => {
-    const headContent = extractTemplateContent(html, 'head')
-    const mainContent = extractTemplateContent(html, 'body')
+	const headContent = extractTemplateContent(html, 'head')
+	const mainContent = extractTemplateContent(html, 'body')
 
-    if (headContent === undefined || mainContent === undefined) return html
+	if (headContent === undefined || mainContent === undefined) return html
 
-    // Build the object tree matching your schema format from the extracted strings
-    const pageData = {
-        head: {
-            content: { html: headContent }
-        },
-        main: {
-            content: { html: mainContent }
-        },
+	// Build the object tree matching your schema format from the extracted strings
+	const pageData = {
+		head: {
+			content: { html: headContent }
+		},
+		main: {
+			content: { html: mainContent }
+		},
         settings: {
             logoPath: {
                 type: 'image',
                 name: 'logo.webp',
                 path: '/raysite-static/uploads/logo.webp',
-            }
+            },
+            theme: 'green'
         }
-    }
-
-    // Run through the new dynamic template engine
-    return renderDynamicTemplate(globalTemplate, pageData)
+	}
+	// Run through the new dynamic template engine
+	return renderDynamicTemplate(globalTemplate, pageData)
 }
 
 const app = new Hono()
