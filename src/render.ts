@@ -172,17 +172,31 @@ app.get('/raysite-static/uploads/*', (c) => {
 })
 
 // all other route - place holder right now.\
-const usersTextAssets = import.meta.glob<string>('/src/users/**/*.{css,html,md,mjs,txt,xml}', {
+const pagesInMarkdown = import.meta.glob<string>('/src/users/pages/**/*.md', {
 	eager: true,
 	query: '?raw',
 	import: 'default',
 })
 
-app.get('*', (c) => {
+app.get('/*', (c) => {
+    const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
 
+    // Handle root path ("") explicitly
+    const targetSuffix = cleanPath ? `src/users/pages/${cleanPath}` : 'src/users/pages/index.md';
+    const indexTargetSuffix = cleanPath ? `src/users/pages/${cleanPath}/index.md` : 'src/users/pages/index.md';
 
+    const markdownKey = Object.keys(pagesInMarkdown).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix));
 
-    return c.notFound()
+    // FOUND the PAGE!
+    if (markdownKey) {
+        const markdown = pagesInMarkdown[markdownKey];
+        
+        // temp.
+        return c.body(markdown, 200, { 'Content-Type': 'text/markdown; charset=utf-8' });
+    }
+
+    // If not found, fallback to showing the cleanPath or a 404 message instead of an empty string
+    return c.body(cleanPath ? `Not found: ${cleanPath}` : "Root index not found", 404, { 'Content-Type': 'text/plain; charset=utf-8' });
 })
 
 // #region Errors
