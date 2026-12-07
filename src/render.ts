@@ -171,6 +171,11 @@ app.get('/raysite-static/uploads/*', (c) => {
 	return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
 })
 
+// all other route - place holder right now.
+app.get('*', (c) => {
+    return c.notFound()
+})
+
 // #region Errors
 const text404 = /* html */`<raysite:headtemplate>
     <title>Oops!! | Rayzhi</title>
@@ -363,7 +368,7 @@ const text404 = /* html */`<raysite:headtemplate>
 </raysite:bodytemplate>`;
 
 app.notFound((c) => {
-	return c.body(renderTheme(text404, globalTemplate) + '<p>This is from Old Tempalte</p>', 200, { 'Content-Type': 'text/html; charset=utf-8' })
+	return c.body(renderTheme(text404, globalTemplate) + '<p>This is from Old Tempalte</p>', 404, { 'Content-Type': 'text/html; charset=utf-8' })
 })
 
 app.onError((err, c) => {

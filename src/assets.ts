@@ -307,7 +307,7 @@ const text404 = /* html */`<raysite:headtemplate>
 </raysite:bodytemplate>`;
 
 app.notFound((c) => {
-	return c.body(renderTheme(text404, globalTemplate) + '<p>This is from Old Tempalte</p>', 200, { 'Content-Type': 'text/html; charset=utf-8' })
+	return c.body(renderTheme(text404, globalTemplate) + '<p>This is from Old Tempalte</p>', 404, { 'Content-Type': 'text/html; charset=utf-8' })
 })
 
 app.onError((err, c) => {
