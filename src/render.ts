@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import MarkdownIt from 'markdown-it'
+import { createCollectionRoutes } from './collections'
 
 import globalTemplate from '/src/theme/base.html?raw';
 import pageTemplate from '/src/theme/page.html?raw';
@@ -80,12 +81,43 @@ const renderTheme = (html: string, globalTemplate: string) => {
     return renderDynamicTemplate(globalTemplate, pageData)
 }
 
+const renderMarkdownPage = (markdown: string, url: string, relativeUrl: string) => {
+    const normalizedMarkdown = markdown.replace(/^[ \t]+/gm, '').trim()
+    const newMarkdown = normalizedMarkdown.replace(/^---[\s\S]*?---\s*/, '')
+    const frontmatter = normalizedMarkdown.match(/^---([\s\S]*?)---/)
+
+    const extractedFrontmatter = frontmatter ? frontmatter[1].split('\n').reduce((acc: Record<string, string>, line: string) => {
+        const [key, ...rest] = line.split(':')
+        if (key && rest.length > 0) {
+            acc[key.trim()] = rest.join(':').trim()
+        }
+        return acc
+    }, {}) : {}
+
+    const data = {
+        content: {
+            markdown: newMarkdown,
+            html: md.render(newMarkdown),
+        },
+        meta: {
+            url,
+            relativeUrl,
+            ...extractedFrontmatter,
+        },
+        settings: siteSettings,
+    }
+
+    return renderDynamicTemplate(pageTemplate, data)
+}
+
 
 /* ----------------------------------------
  * Get Hono App Instance to start!!!!
  * ---------------------------------------- */
 
 const app = new Hono()
+
+app.route('/', createCollectionRoutes(renderMarkdownPage))
 
 // system static assets
 app.get('/raysite-static/system/*', (c) => {
@@ -200,37 +232,7 @@ app.get('/*', (c) => {
 
     // FOUND the PAGE!
     if (markdownKey) {
-        const markdown = pagesInMarkdown[markdownKey].replace(/^[ \t]+/gm, '').trim();
-
-        //kick out frontmatter
-        const newMarkdown = markdown.replace(/^---[\s\S]*?---\s*/, '');
-        const frontmatter = markdown.match(/^---([\s\S]*?)---/);
-
-        // get metadata
-        const extractedFrontmatter = frontmatter ? frontmatter[1].split('\n').reduce((acc: any, line: string) => {
-            const [key, ...rest] = line.split(':');
-            if (key && rest.length > 0) {
-                acc[key.trim()] = rest.join(':').trim();
-            }
-            return acc;
-        }, {}) : null;
-
-        // got data.
-        const data = {
-            content: {
-                markdown: newMarkdown,
-                html: md.render(newMarkdown),
-            },
-            meta: {
-                url: c.req.url,
-                relativeUrl: cleanPath,
-                ...extractedFrontmatter
-            },
-            settings: siteSettings,
-        }
-
-        // temp.
-        return c.body(renderDynamicTemplate(pageTemplate, data), 200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return c.body(renderMarkdownPage(pagesInMarkdown[markdownKey], c.req.url, cleanPath), 200, { 'Content-Type': 'text/html; charset=utf-8' });
     }
 
     // If not found, fallback to showing the cleanPath or a 404 message instead of an empty string
