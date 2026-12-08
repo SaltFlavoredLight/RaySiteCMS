@@ -3,6 +3,38 @@ import MarkdownIt from 'markdown-it'
 
 import pageTemplate from '/src/theme/page.html?raw';
 
+
+
+// theme static assets - no one here.
+const themeTextAssets = import.meta.glob<string>('/src/theme/static/**/*.{css,html,md,mjs,txt,xml}', {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+})
+const themeBinaryAssets = import.meta.glob<string>('/src/theme/static/**/*.{ico,png,webp}', {
+    eager: true,
+    query: '?inline',
+    import: 'default',
+})
+
+const usersTextAssets = import.meta.glob<string>('/src/users/uploads/**/*.{css,html,md,mjs,txt,xml}', {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+})
+const usersBinaryAssets = import.meta.glob<string>('/src/users/uploads/**/*.{ico,png,webp}', {
+    eager: true,
+    query: '?inline',
+    import: 'default',
+})
+
+const pagesInMarkdown = import.meta.glob<string>('/src/users/pages/**/*.md', {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+})
+
+
 // setup MarkdownIt
 const md = new MarkdownIt({
     html: true,
@@ -10,7 +42,7 @@ const md = new MarkdownIt({
     typographer: true
 })
 
-export const siteSettings = {
+const siteSettings = {
     logoPath: {
         type: 'image',
         name: 'logo.webp',
@@ -19,7 +51,7 @@ export const siteSettings = {
     theme: 'green'
 }
 
-export const renderDynamicTemplate = (template: string, data: any) => {
+const renderDynamicTemplate = (template: string, data: any) => {
     return template.replace(/\{\{([\s\S]*?)\}\}/g, (match, pathString) => {
         const keys = pathString.split(':').map((k: string) => k.trim());
         let current = data;
@@ -46,13 +78,6 @@ export const renderDynamicTemplate = (template: string, data: any) => {
     });
 }
 
-// all other route - place holder right now.\
-const pagesInMarkdown = import.meta.glob<string>('/src/users/pages/**/*.md', {
-    eager: true,
-    query: '?raw',
-    import: 'default',
-})
-
 export const pageRequest = (c: Context) => {
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
 
@@ -62,58 +87,42 @@ export const pageRequest = (c: Context) => {
 
     const markdownKey = Object.keys(pagesInMarkdown).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix));
 
-    // FOUND the PAGE!
-    if (markdownKey) {
-        const markdown = pagesInMarkdown[markdownKey].replace(/^[ \t]+/gm, '').trim();
-
-        //kick out frontmatter
-        const newMarkdown = markdown.replace(/^---[\s\S]*?---\s*/, '');
-        const frontmatter = markdown.match(/^---([\s\S]*?)---/);
-
-        // get metadata
-        const extractedFrontmatter = frontmatter ? frontmatter[1].split('\n').reduce((acc: any, line: string) => {
-            const [key, ...rest] = line.split(':');
-            if (key && rest.length > 0) {
-                acc[key.trim()] = rest.join(':').trim();
-            }
-            return acc;
-        }, {}) : null;
-
-        // got data.
-        const data = {
-            content: {
-                markdown: newMarkdown,
-                html: md.render(newMarkdown),
-            },
-            meta: {
-                url: c.req.url,
-                relativeUrl: cleanPath,
-                ...extractedFrontmatter
-            },
-            settings: siteSettings,
-        }
-
-        // temp.
-        return c.body(renderDynamicTemplate(pageTemplate, data), 200, { 'Content-Type': 'text/html; charset=utf-8' });
+    if (!markdownKey) {
+        return c.notFound() // sorry, no resources
     }
 
-    // If not found, fallback to showing the cleanPath or a 404 message instead of an empty string
-    return c.notFound()
+    const markdown = pagesInMarkdown[markdownKey].replace(/^[ \t]+/gm, '').trim();
+
+    //kick out frontmatter
+    const newMarkdown = markdown.replace(/^---[\s\S]*?---\s*/, '');
+    const frontmatter = markdown.match(/^---([\s\S]*?)---/);
+
+    // get metadata
+    const extractedFrontmatter = frontmatter ? frontmatter[1].split('\n').reduce((acc: any, line: string) => {
+        const [key, ...rest] = line.split(':');
+        if (key && rest.length > 0) {
+            acc[key.trim()] = rest.join(':').trim();
+        }
+        return acc;
+    }, {}) : null;
+
+    // got data.
+    const data = {
+        content: {
+            markdown: newMarkdown,
+            html: md.render(newMarkdown),
+        },
+        meta: {
+            url: c.req.url,
+            relativeUrl: cleanPath,
+            ...extractedFrontmatter
+        },
+        settings: siteSettings,
+    }
+
+    // temp.
+    return c.body(renderDynamicTemplate(pageTemplate, data), 200, { 'Content-Type': 'text/html; charset=utf-8' });
 };
-
-
-
-
-const usersTextAssets = import.meta.glob<string>('/src/users/uploads/**/*.{css,html,md,mjs,txt,xml}', {
-    eager: true,
-    query: '?raw',
-    import: 'default',
-})
-const usersBinaryAssets = import.meta.glob<string>('/src/users/uploads/**/*.{ico,png,webp}', {
-    eager: true,
-    query: '?inline',
-    import: 'default',
-})
 
 export const assetsUploadsHandling = (c: Context) => {
     const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
@@ -146,19 +155,6 @@ export const assetsUploadsHandling = (c: Context) => {
     const content = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
     return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
 }
-
-
-// theme static assets - no one here.
-const themeTextAssets = import.meta.glob<string>('/src/theme/static/**/*.{css,html,md,mjs,txt,xml}', {
-    eager: true,
-    query: '?raw',
-    import: 'default',
-})
-const themeBinaryAssets = import.meta.glob<string>('/src/theme/static/**/*.{ico,png,webp}', {
-    eager: true,
-    query: '?inline',
-    import: 'default',
-})
 
 export const themeHandler = (c: Context) => {
     const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
