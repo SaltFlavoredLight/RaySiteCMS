@@ -49,37 +49,6 @@ const renderDynamicTemplate = (template: string, data: any) => {
 }
 // #endregion
 
-const extractTemplateContent = (html: string, name: string) => {
-    const openingTag = `<raysite:${name}template>`
-    const closingTag = `</raysite:${name}template>`
-    const contentStart = html.indexOf(openingTag)
-    const contentEnd = html.indexOf(closingTag, contentStart + openingTag.length)
-
-    if (contentStart === -1 || contentEnd === -1) return undefined
-
-    return html.slice(contentStart + openingTag.length, contentEnd)
-}
-
-const renderTheme = (html: string, globalTemplate: string) => {
-    const headContent = extractTemplateContent(html, 'head')
-    const mainContent = extractTemplateContent(html, 'body')
-
-    if (headContent === undefined || mainContent === undefined) return html
-
-    // Build the object tree matching your schema format from the extracted strings
-    const pageData = {
-        head: {
-            content: { html: headContent }
-        },
-        main: {
-            content: { html: mainContent }
-        },
-        settings: siteSettings
-    }
-    // Run through the new dynamic template engine
-    return renderDynamicTemplate(globalTemplate, pageData)
-}
-
 
 /* ----------------------------------------
  * Get Hono App Instance to start!!!!
@@ -125,8 +94,7 @@ app.get('/raysite-static/theme/*', (c) => {
             txt: 'text/plain; charset=utf-8',
             xml: 'application/xml; charset=utf-8',
         }
-        const responseText = extension === 'html' ? renderTheme(text, globalTemplate) : text
-        return c.body(responseText, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
+        return c.body(text, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
     }
 
     const dataUrl = binaryKey ? themeBinaryAssets[binaryKey] : ""
@@ -170,8 +138,7 @@ app.get('/raysite-static/uploads/*', (c) => {
             txt: 'text/plain; charset=utf-8',
             xml: 'application/xml; charset=utf-8',
         }
-        const responseText = extension === 'html' ? renderTheme(text, globalTemplate) : text
-        return c.body(responseText, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
+        return c.body(text, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
     }
 
     const dataUrl = binaryKey ? usersBinaryAssets[binaryKey] : ""
