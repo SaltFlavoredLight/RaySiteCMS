@@ -1,4 +1,4 @@
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 import MarkdownIt from 'markdown-it'
 
 import pageTemplate from '/src/theme/page.html?raw';
@@ -19,7 +19,6 @@ const siteSettings = {
     theme: 'green'
 }
 
-// #region Template Rendering Engine
 const renderDynamicTemplate = (template: string, data: any) => {
     return template.replace(/\{\{([\s\S]*?)\}\}/g, (match, pathString) => {
         const keys = pathString.split(':').map((k: string) => k.trim());
@@ -46,107 +45,6 @@ const renderDynamicTemplate = (template: string, data: any) => {
         return current !== undefined && current !== null ? current : '';
     });
 }
-// #endregion
-
-
-/* ----------------------------------------
- * Get Hono App Instance to start!!!!
- * ---------------------------------------- */
-
-const app = new Hono()
-
-// system static assets
-app.get('/raysite-static/system/*', (c) => {
-    return c.notFound() // There have no System Static Assets - and it maybe will never have system assets.
-})
-
-// theme static assets - no one here.
-const themeTextAssets = import.meta.glob<string>('/src/theme/static/**/*.{css,html,md,mjs,txt,xml}', {
-    eager: true,
-    query: '?raw',
-    import: 'default',
-})
-const themeBinaryAssets = import.meta.glob<string>('/src/theme/static/**/*.{ico,png,webp}', {
-    eager: true,
-    query: '?inline',
-    import: 'default',
-})
-
-app.get('/raysite-static/theme/*', (c) => {
-    const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
-
-    // Target suffix to look for
-    const targetSuffix = `src/theme/static/${cleanPath}`
-    const indexTargetSuffix = `src/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
-
-    // Find matching key dynamically in the theme asset maps.
-    const textKey = Object.keys(themeTextAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
-    const binaryKey = Object.keys(themeBinaryAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
-
-    if (textKey) {
-        const text = themeTextAssets[textKey]
-        const extension = textKey.split('.').pop() ?? ''
-        const contentTypes: Record<string, string> = {
-            css: 'text/css; charset=utf-8',
-            html: 'text/html; charset=utf-8',
-            mjs: 'text/javascript; charset=utf-8',
-            txt: 'text/plain; charset=utf-8',
-            xml: 'application/xml; charset=utf-8',
-        }
-        return c.body(text, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
-    }
-
-    const dataUrl = binaryKey ? themeBinaryAssets[binaryKey] : ""
-    if (!dataUrl) return c.notFound()
-
-    const [metadata, base64] = dataUrl.split(',', 2)
-    const content = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
-    return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
-})
-
-// user uploads
-const usersTextAssets = import.meta.glob<string>('/src/users/uploads/**/*.{css,html,md,mjs,txt,xml}', {
-    eager: true,
-    query: '?raw',
-    import: 'default',
-})
-const usersBinaryAssets = import.meta.glob<string>('/src/users/uploads/**/*.{ico,png,webp}', {
-    eager: true,
-    query: '?inline',
-    import: 'default',
-})
-
-app.get('/raysite-static/uploads/*', (c) => {
-    const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
-
-    // Target suffix to look for
-    const targetSuffix = `src/users/uploads/${cleanPath}`
-    const indexTargetSuffix = `src/users/uploads/${cleanPath.replace(/\/+$/, '')}/index.html`
-
-    // Find matching key dynamically in the theme asset maps.
-    const textKey = Object.keys(usersTextAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
-    const binaryKey = Object.keys(usersBinaryAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
-
-    if (textKey) {
-        const text = usersTextAssets[textKey]
-        const extension = textKey.split('.').pop() ?? ''
-        const contentTypes: Record<string, string> = {
-            css: 'text/css; charset=utf-8',
-            html: 'text/html; charset=utf-8',
-            mjs: 'text/javascript; charset=utf-8',
-            txt: 'text/plain; charset=utf-8',
-            xml: 'application/xml; charset=utf-8',
-        }
-        return c.body(text, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
-    }
-
-    const dataUrl = binaryKey ? usersBinaryAssets[binaryKey] : ""
-    if (!dataUrl) return c.notFound()
-
-    const [metadata, base64] = dataUrl.split(',', 2)
-    const content = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
-    return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
-})
 
 // all other route - place holder right now.\
 const pagesInMarkdown = import.meta.glob<string>('/src/users/pages/**/*.md', {
@@ -155,7 +53,7 @@ const pagesInMarkdown = import.meta.glob<string>('/src/users/pages/**/*.md', {
     import: 'default',
 })
 
-app.get('/*', (c) => {
+const pageRequest = (c: Context) => {
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
 
     // Handle root path ("") explicitly
@@ -201,11 +99,100 @@ app.get('/*', (c) => {
 
     // If not found, fallback to showing the cleanPath or a 404 message instead of an empty string
     return c.notFound()
+};
+
+
+
+
+const usersTextAssets = import.meta.glob<string>('/src/users/uploads/**/*.{css,html,md,mjs,txt,xml}', {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+})
+const usersBinaryAssets = import.meta.glob<string>('/src/users/uploads/**/*.{ico,png,webp}', {
+    eager: true,
+    query: '?inline',
+    import: 'default',
 })
 
-// #region Errors
+const assetsUploadsHandling = (c: Context) => {
+    const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
 
-app.notFound((c) => {
+    // Target suffix to look for
+    const targetSuffix = `src/users/uploads/${cleanPath}`
+    const indexTargetSuffix = `src/users/uploads/${cleanPath.replace(/\/+$/, '')}/index.html`
+
+    // Find matching key dynamically in the theme asset maps.
+    const textKey = Object.keys(usersTextAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
+    const binaryKey = Object.keys(usersBinaryAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
+
+    if (textKey) {
+        const text = usersTextAssets[textKey]
+        const extension = textKey.split('.').pop() ?? ''
+        const contentTypes: Record<string, string> = {
+            css: 'text/css; charset=utf-8',
+            html: 'text/html; charset=utf-8',
+            mjs: 'text/javascript; charset=utf-8',
+            txt: 'text/plain; charset=utf-8',
+            xml: 'application/xml; charset=utf-8',
+        }
+        return c.body(text, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
+    }
+
+    const dataUrl = binaryKey ? usersBinaryAssets[binaryKey] : ""
+    if (!dataUrl) return c.notFound()
+
+    const [metadata, base64] = dataUrl.split(',', 2)
+    const content = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
+    return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
+}
+
+
+// theme static assets - no one here.
+const themeTextAssets = import.meta.glob<string>('/src/theme/static/**/*.{css,html,md,mjs,txt,xml}', {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+})
+const themeBinaryAssets = import.meta.glob<string>('/src/theme/static/**/*.{ico,png,webp}', {
+    eager: true,
+    query: '?inline',
+    import: 'default',
+})
+
+const themeHandler = (c: Context) => {
+    const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
+
+    // Target suffix to look for
+    const targetSuffix = `src/theme/static/${cleanPath}`
+    const indexTargetSuffix = `src/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
+
+    // Find matching key dynamically in the theme asset maps.
+    const textKey = Object.keys(themeTextAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
+    const binaryKey = Object.keys(themeBinaryAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
+
+    if (textKey) {
+        const text = themeTextAssets[textKey]
+        const extension = textKey.split('.').pop() ?? ''
+        const contentTypes: Record<string, string> = {
+            css: 'text/css; charset=utf-8',
+            html: 'text/html; charset=utf-8',
+            mjs: 'text/javascript; charset=utf-8',
+            txt: 'text/plain; charset=utf-8',
+            xml: 'application/xml; charset=utf-8',
+        }
+        return c.body(text, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
+    }
+
+    const dataUrl = binaryKey ? themeBinaryAssets[binaryKey] : ""
+    if (!dataUrl) return c.notFound()
+
+    const [metadata, base64] = dataUrl.split(',', 2)
+    const content = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
+    return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
+}
+
+const notFoundRequest = (c: Context) => {
     const targetSuffix = `/src/users/pages/404.md`;
     const markdown = pagesInMarkdown[targetSuffix] ?? `
         --- \n\n
@@ -250,12 +237,31 @@ app.notFound((c) => {
 
     // temp.
     return c.html(renderDynamicTemplate(pageTemplate, data), 404);
+}
+
+
+/* ----------------------------------------
+ * Get Hono App Instance to start!!!!
+ * ---------------------------------------- */
+
+const app = new Hono()
+
+// system static assets
+app.get('/raysite-static/system/*', (c) => {
+    return c.notFound() // There have no System Static Assets - and it maybe will never have system assets.
 })
+
+app.get('/raysite-static/theme/*', themeHandler)
+
+app.get('/raysite-static/uploads/*', assetsUploadsHandling)
+
+app.get('/*', pageRequest)
+
+app.notFound(notFoundRequest)
 
 app.onError((err, c) => {
     console.error(err)
     return c.body('500 Internal Server Error', 500, { 'Content-Type': 'text/plain; charset=utf-8' })
 })
-// #endregion
 
 export default app
