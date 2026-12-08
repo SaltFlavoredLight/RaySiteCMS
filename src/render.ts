@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
 import MarkdownIt from 'markdown-it'
 
-import globalTemplate from '/src/theme/base.html?raw';
 import pageTemplate from '/src/theme/page.html?raw';
 
 // setup MarkdownIt
