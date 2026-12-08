@@ -1,16 +1,24 @@
 import { Hono } from 'hono'
+import { themeHandler, assetsUploadsHandling, pageRequest, notFoundRequest } from './render'
 
-/*
-import publicRenderer from './render'
-
-// Create a new Hono app instance
 const app = new Hono()
 
-// Public Route
-app.route('/', publicRenderer)
+// system static assets
+app.get('/raysite-static/system/*', (c) => {
+    return c.notFound() // There have no System Static Assets - and it maybe will never have system assets.
+})
+
+app.get('/raysite-static/theme/*', themeHandler)
+
+app.get('/raysite-static/uploads/*', assetsUploadsHandling)
+
+app.get('/*', pageRequest)
+
+app.notFound(notFoundRequest)
+
+app.onError((err, c) => {
+    console.error(err)
+    return c.body('500 Internal Server Error', 500, { 'Content-Type': 'text/plain; charset=utf-8' })
+})
 
 export default app
-*/
-
-import publicRenderer from './render'
-export default publicRenderer

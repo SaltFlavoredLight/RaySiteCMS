@@ -10,7 +10,7 @@ const md = new MarkdownIt({
     typographer: true
 })
 
-const siteSettings = {
+export const siteSettings = {
     logoPath: {
         type: 'image',
         name: 'logo.webp',
@@ -19,7 +19,7 @@ const siteSettings = {
     theme: 'green'
 }
 
-const renderDynamicTemplate = (template: string, data: any) => {
+export const renderDynamicTemplate = (template: string, data: any) => {
     return template.replace(/\{\{([\s\S]*?)\}\}/g, (match, pathString) => {
         const keys = pathString.split(':').map((k: string) => k.trim());
         let current = data;
@@ -53,7 +53,7 @@ const pagesInMarkdown = import.meta.glob<string>('/src/users/pages/**/*.md', {
     import: 'default',
 })
 
-const pageRequest = (c: Context) => {
+export const pageRequest = (c: Context) => {
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
 
     // Handle root path ("") explicitly
@@ -115,7 +115,7 @@ const usersBinaryAssets = import.meta.glob<string>('/src/users/uploads/**/*.{ico
     import: 'default',
 })
 
-const assetsUploadsHandling = (c: Context) => {
+export const assetsUploadsHandling = (c: Context) => {
     const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
 
     // Target suffix to look for
@@ -160,7 +160,7 @@ const themeBinaryAssets = import.meta.glob<string>('/src/theme/static/**/*.{ico,
     import: 'default',
 })
 
-const themeHandler = (c: Context) => {
+export const themeHandler = (c: Context) => {
     const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
 
     // Target suffix to look for
@@ -192,7 +192,7 @@ const themeHandler = (c: Context) => {
     return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
 }
 
-const notFoundRequest = (c: Context) => {
+export const notFoundRequest = (c: Context) => {
     const targetSuffix = `/src/users/pages/404.md`;
     const markdown = pagesInMarkdown[targetSuffix] ?? `
         --- \n\n
@@ -238,30 +238,3 @@ const notFoundRequest = (c: Context) => {
     // temp.
     return c.html(renderDynamicTemplate(pageTemplate, data), 404);
 }
-
-
-/* ----------------------------------------
- * Get Hono App Instance to start!!!!
- * ---------------------------------------- */
-
-const app = new Hono()
-
-// system static assets
-app.get('/raysite-static/system/*', (c) => {
-    return c.notFound() // There have no System Static Assets - and it maybe will never have system assets.
-})
-
-app.get('/raysite-static/theme/*', themeHandler)
-
-app.get('/raysite-static/uploads/*', assetsUploadsHandling)
-
-app.get('/*', pageRequest)
-
-app.notFound(notFoundRequest)
-
-app.onError((err, c) => {
-    console.error(err)
-    return c.body('500 Internal Server Error', 500, { 'Content-Type': 'text/plain; charset=utf-8' })
-})
-
-export default app
