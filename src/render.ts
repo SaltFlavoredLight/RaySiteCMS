@@ -4,6 +4,7 @@ import { markdownToHTML } from "./markdown"
 import renderEngine from './engine'
 import storage from './storage'
 import pageTemplate from '/src/theme/page.html?raw';
+import { isValidString, stringSwitcher } from "./isValidString"
 
 const gernarteHTMLRequest = function (markdown: string, c: Context) {
     const contentData = markdownToHTML(markdown)
@@ -131,8 +132,8 @@ export const notFoundRequest = async (c: Context) => {
         You can go back to [Home Page](/)
     `.replace(/^[ \t]+/gm, '').trim();
 
-    const fallbackMarkdown = await storage.objects.read('/src/users/pages/404.md')
-    const markdown = (typeof fallbackMarkdown === 'string' ? fallbackMarkdown : null) ?? default404Message
+    const custom404Message = await storage.objects.read('/src/users/pages/404.md')
+    const markdown = stringSwitcher(custom404Message, default404Message)
 
     // temp.
     return c.html(gernarteHTMLRequest(markdown, c), 404);
