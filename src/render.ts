@@ -1,9 +1,25 @@
-import { Hono, type Context } from 'hono'
+import { type Context } from 'hono'
+
+import { renderDynamicTemplate } from './engine'
+import pageTemplate from '/src/theme/page.html?raw';
 import MarkdownIt from 'markdown-it'
 
-import pageTemplate from '/src/theme/page.html?raw';
+// setup MarkdownIt
+const md = new MarkdownIt({
+    html: true,
+    linkify: true,
+    typographer: true
+})
 
 
+const siteSettings = {
+    logoPath: {
+        type: 'image',
+        name: 'logo.webp',
+        path: '/raysite-static/uploads/logo.webp',
+    },
+    theme: 'green'
+}
 
 // theme static assets - no one here.
 const themeTextAssets = import.meta.glob<string>('/src/theme/static/**/*.{css,html,md,mjs,txt,xml}', {
@@ -28,55 +44,12 @@ const usersBinaryAssets = import.meta.glob<string>('/src/users/uploads/**/*.{ico
     import: 'default',
 })
 
-const pagesInMarkdown = import.meta.glob<string>('/src/users/pages/**/*.md', {
+export const pagesInMarkdown = import.meta.glob<string>('/src/users/pages/**/*.md', {
     eager: true,
     query: '?raw',
     import: 'default',
 })
 
-
-// setup MarkdownIt
-const md = new MarkdownIt({
-    html: true,
-    linkify: true,
-    typographer: true
-})
-
-const siteSettings = {
-    logoPath: {
-        type: 'image',
-        name: 'logo.webp',
-        path: '/raysite-static/uploads/logo.webp',
-    },
-    theme: 'green'
-}
-
-const renderDynamicTemplate = (template: string, data: any) => {
-    return template.replace(/\{\{([\s\S]*?)\}\}/g, (match, pathString) => {
-        const keys = pathString.split(':').map((k: string) => k.trim());
-        let current = data;
-
-        // Skip 'raysite' namespace prefix if it's not a root key
-        if (keys.length > 0 && current && !(keys[0] in current) && keys[0].toLowerCase() === 'raysite') {
-            keys.shift();
-        }
-
-        for (const key of keys) {
-            if (current == null) return '';
-
-            // Case-insensitive fallback match (e.g., 'HTML' vs 'html')
-            let targetKey = key;
-            if (!(key in current)) {
-                const matched = Object.keys(current).find(k => k.toLowerCase() === key.toLowerCase());
-                if (matched) targetKey = matched;
-            }
-
-            current = current[targetKey];
-        }
-
-        return current !== undefined && current !== null ? current : '';
-    });
-}
 
 export const pageRequest = (c: Context) => {
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
