@@ -11,16 +11,6 @@ const md = new MarkdownIt({
     typographer: true
 })
 
-
-const siteSettings = {
-    logoPath: {
-        type: 'image',
-        name: 'logo.webp',
-        path: '/raysite-static/uploads/logo.webp',
-    },
-    theme: 'green'
-}
-
 // theme static assets - no one here.
 const themeTextAssets = import.meta.glob<string>('/src/theme/static/**/*.{css,html,md,mjs,txt,xml}', {
     eager: true,
@@ -90,11 +80,18 @@ export const pageRequest = (c: Context) => {
             relativeUrl: cleanPath,
             ...extractedFrontmatter
         },
-        settings: siteSettings,
+        settings: {
+            logoPath: {
+                type: 'image',
+                name: 'logo.webp',
+                path: '/raysite-static/uploads/logo.webp',
+            },
+            theme: 'green'
+        },
     }
 
     // temp.
-    return c.body(renderDynamicTemplate(pageTemplate, data), 200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return c.html(renderDynamicTemplate(pageTemplate, data), 200);
 };
 
 export const assetsUploadsHandling = (c: Context) => {
@@ -201,7 +198,14 @@ export const notFoundRequest = (c: Context) => {
             relativeUrl: c.req.path.replace(/^\/+/, '').replace(/\/+$/, ''),
             ...extractedFrontmatter
         },
-        settings: siteSettings,
+        settings: {
+            logoPath: {
+                type: 'image',
+                name: 'logo.webp',
+                path: '/raysite-static/uploads/logo.webp',
+            },
+            theme: 'green'
+        },
     }
 
     // temp.
