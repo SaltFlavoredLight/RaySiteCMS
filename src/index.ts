@@ -18,7 +18,7 @@ app.notFound(notFoundRequest)
 
 app.onError((err, c) => {
     console.error(err)
-    return c.body('500 Internal Server Error', 500, { 'Content-Type': 'text/plain; charset=utf-8' })
+    return c.body('500 Internal Server Error - Sorry, there have some problem on us.', 500, { 'Content-Type': 'text/plain; charset=utf-8' })
 })
 
 export default app
