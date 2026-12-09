@@ -1,16 +1,9 @@
 import { type Context } from 'hono'
 
+import md from "./markdown"
 import renderEngine from './engine'
 import storage from './storage'
 import pageTemplate from '/src/theme/page.html?raw';
-import MarkdownIt from 'markdown-it'
-
-// setup MarkdownIt
-const md = new MarkdownIt({
-    html: true,
-    linkify: true,
-    typographer: true
-})
 
 export const pageRequest = async (c: Context) => {
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
