@@ -1,6 +1,6 @@
 import { type Context } from 'hono'
 
-import { renderDynamicTemplate } from './engine'
+import renderEngine from './engine'
 import pageTemplate from '/src/theme/page.html?raw';
 import MarkdownIt from 'markdown-it'
 
@@ -71,6 +71,7 @@ export const pageRequest = (c: Context) => {
 
     // got data.
     const data = {
+        template: pageTemplate,
         content: {
             markdown: newMarkdown,
             html: md.render(newMarkdown),
@@ -91,7 +92,7 @@ export const pageRequest = (c: Context) => {
     }
 
     // temp.
-    return c.html(renderDynamicTemplate(pageTemplate, data), 200);
+    return c.html(renderEngine(data), 200);
 };
 
 export const assetsUploadsHandling = (c: Context) => {
@@ -189,6 +190,7 @@ export const notFoundRequest = (c: Context) => {
 
     // got data.
     const data = {
+        template: pageTemplate,
         content: {
             markdown: newMarkdown,
             html: md.render(newMarkdown),
@@ -209,5 +211,5 @@ export const notFoundRequest = (c: Context) => {
     }
 
     // temp.
-    return c.html(renderDynamicTemplate(pageTemplate, data), 404);
+    return c.html(renderEngine(data), 404);
 }

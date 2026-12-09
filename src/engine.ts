@@ -9,16 +9,7 @@ const md = new MarkdownIt({
     typographer: true
 })
 
-const siteSettings = {
-    logoPath: {
-        type: 'image',
-        name: 'logo.webp',
-        path: '/raysite-static/uploads/logo.webp',
-    },
-    theme: 'green'
-}
-
-export const renderDynamicTemplate = (template: string, data: any, mode="html") => {
+export const renderDynamicTemplate = (template: string, data: any) => {
     return template.replace(/\{\{([\s\S]*?)\}\}/g, (match, pathString) => {
         const keys = pathString.split(':').map((k: string) => k.trim());
         let current = data;
@@ -44,3 +35,9 @@ export const renderDynamicTemplate = (template: string, data: any, mode="html") 
         return current !== undefined && current !== null ? current : '';
     });
 }
+
+const renderEngine = function(data: any) {
+    return renderDynamicTemplate(data.template, data)
+};
+
+export default renderEngine;
