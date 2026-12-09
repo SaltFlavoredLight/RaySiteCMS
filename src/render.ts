@@ -1,6 +1,7 @@
 import { type Context } from 'hono'
 
 import renderEngine from './engine'
+import storage from './storage'
 import pageTemplate from '/src/theme/page.html?raw';
 import MarkdownIt from 'markdown-it'
 
@@ -11,50 +12,21 @@ const md = new MarkdownIt({
     typographer: true
 })
 
-// theme static assets - no one here.
-const themeTextAssets = import.meta.glob<string>('/src/theme/static/**/*.{css,html,md,mjs,txt,xml}', {
-    eager: true,
-    query: '?raw',
-    import: 'default',
-})
-const themeBinaryAssets = import.meta.glob<string>('/src/theme/static/**/*.{ico,png,webp}', {
-    eager: true,
-    query: '?inline',
-    import: 'default',
-})
-
-const usersTextAssets = import.meta.glob<string>('/src/users/uploads/**/*.{css,html,md,mjs,txt,xml}', {
-    eager: true,
-    query: '?raw',
-    import: 'default',
-})
-const usersBinaryAssets = import.meta.glob<string>('/src/users/uploads/**/*.{ico,png,webp}', {
-    eager: true,
-    query: '?inline',
-    import: 'default',
-})
-
-export const pagesInMarkdown = import.meta.glob<string>('/src/users/pages/**/*.md', {
-    eager: true,
-    query: '?raw',
-    import: 'default',
-})
-
-
-export const pageRequest = (c: Context) => {
+export const pageRequest = async (c: Context) => {
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
 
     // Handle root path ("") explicitly
-    const targetSuffix = cleanPath ? `src/users/pages/${cleanPath}.md` : 'src/users/pages/index.md';
-    const indexTargetSuffix = cleanPath ? `src/users/pages/${cleanPath}/index.md` : 'src/users/pages/index.md';
+    const targetPath = cleanPath ? `/src/users/pages/${cleanPath}.md` : '/src/users/pages/index.md';
+    const indexTargetPath = cleanPath ? `/src/users/pages/${cleanPath}/index.md` : '/src/users/pages/index.md';
 
-    const markdownKey = Object.keys(pagesInMarkdown).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix));
+    const markdownContent = await storage.objects.read(targetPath)
+        ?? await storage.objects.read(indexTargetPath);
 
-    if (!markdownKey) {
+    if (typeof markdownContent !== 'string') {
         return c.notFound() // sorry, no resources
     }
 
-    const markdown = pagesInMarkdown[markdownKey].replace(/^[ \t]+/gm, '').trim();
+    const markdown = markdownContent.replace(/^[ \t]+/gm, '').trim();
 
     //kick out frontmatter
     const newMarkdown = markdown.replace(/^---[\s\S]*?---\s*/, '');
@@ -95,73 +67,83 @@ export const pageRequest = (c: Context) => {
     return c.html(renderEngine(data), 200);
 };
 
-export const assetsUploadsHandling = (c: Context) => {
+export const assetsUploadsHandling = async (c: Context) => {
     const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
 
-    // Target suffix to look for
-    const targetSuffix = `src/users/uploads/${cleanPath}`
-    const indexTargetSuffix = `src/users/uploads/${cleanPath.replace(/\/+$/, '')}/index.html`
+    let assetPath = `/src/users/uploads/${cleanPath}`
+    let content = await storage.objects.read(assetPath)
+    if (content === null) {
+        assetPath = `/src/users/uploads/${cleanPath.replace(/\/+$/, '')}/index.html`
+        content = await storage.objects.read(assetPath)
+    }
+    if (content === null) return c.notFound()
 
-    // Find matching key dynamically in the theme asset maps.
-    const textKey = Object.keys(usersTextAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
-    const binaryKey = Object.keys(usersBinaryAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
-
-    if (textKey) {
-        const text = usersTextAssets[textKey]
-        const extension = textKey.split('.').pop() ?? ''
-        const contentTypes: Record<string, string> = {
-            css: 'text/css; charset=utf-8',
-            html: 'text/html; charset=utf-8',
-            mjs: 'text/javascript; charset=utf-8',
-            txt: 'text/plain; charset=utf-8',
-            xml: 'application/xml; charset=utf-8',
-        }
-        return c.body(text, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
+    const extension = assetPath.split('.').pop()?.toLowerCase() ?? ''
+    const textContentTypes: Record<string, string> = {
+        css: 'text/css; charset=utf-8',
+        html: 'text/html; charset=utf-8',
+        md: 'text/plain; charset=utf-8',
+        mjs: 'text/javascript; charset=utf-8',
+        txt: 'text/plain; charset=utf-8',
+        xml: 'application/xml; charset=utf-8',
+    }
+    const binaryContentTypes: Record<string, string> = {
+        ico: 'image/x-icon',
+        png: 'image/png',
+        webp: 'image/webp',
     }
 
-    const dataUrl = binaryKey ? usersBinaryAssets[binaryKey] : ""
-    if (!dataUrl) return c.notFound()
-
-    const [metadata, base64] = dataUrl.split(',', 2)
-    const content = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
-    return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
+    if (typeof content === 'string' && textContentTypes[extension]) {
+        return c.body(content, 200, { 'Content-Type': textContentTypes[extension] })
+    }
+    if (content instanceof Uint8Array && binaryContentTypes[extension]) {
+        const body = new Uint8Array(content.byteLength)
+        body.set(content)
+        return c.body(body, 200, { 'Content-Type': binaryContentTypes[extension] })
+    }
+    return c.notFound()
 }
 
-export const themeHandler = (c: Context) => {
+export const themeHandler = async (c: Context) => {
     const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
 
-    // Target suffix to look for
-    const targetSuffix = `src/theme/static/${cleanPath}`
-    const indexTargetSuffix = `src/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
+    let assetPath = `/src/theme/static/${cleanPath}`
+    let content = await storage.objects.read(assetPath)
+    if (content === null) {
+        assetPath = `/src/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
+        content = await storage.objects.read(assetPath)
+    }
+    if (content === null) return c.notFound()
 
-    // Find matching key dynamically in the theme asset maps.
-    const textKey = Object.keys(themeTextAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
-    const binaryKey = Object.keys(themeBinaryAssets).find(k => k.endsWith(targetSuffix) || k.endsWith(indexTargetSuffix))
-
-    if (textKey) {
-        const text = themeTextAssets[textKey]
-        const extension = textKey.split('.').pop() ?? ''
-        const contentTypes: Record<string, string> = {
-            css: 'text/css; charset=utf-8',
-            html: 'text/html; charset=utf-8',
-            mjs: 'text/javascript; charset=utf-8',
-            txt: 'text/plain; charset=utf-8',
-            xml: 'application/xml; charset=utf-8',
-        }
-        return c.body(text, 200, { 'Content-Type': contentTypes[extension] ?? 'text/plain; charset=utf-8' })
+    const extension = assetPath.split('.').pop()?.toLowerCase() ?? ''
+    const textContentTypes: Record<string, string> = {
+        css: 'text/css; charset=utf-8',
+        html: 'text/html; charset=utf-8',
+        md: 'text/plain; charset=utf-8',
+        mjs: 'text/javascript; charset=utf-8',
+        txt: 'text/plain; charset=utf-8',
+        xml: 'application/xml; charset=utf-8',
+    }
+    const binaryContentTypes: Record<string, string> = {
+        ico: 'image/x-icon',
+        png: 'image/png',
+        webp: 'image/webp',
     }
 
-    const dataUrl = binaryKey ? themeBinaryAssets[binaryKey] : ""
-    if (!dataUrl) return c.notFound()
-
-    const [metadata, base64] = dataUrl.split(',', 2)
-    const content = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
-    return c.body(content, 200, { 'Content-Type': metadata.slice(5).split(';')[0] })
+    if (typeof content === 'string' && textContentTypes[extension]) {
+        return c.body(content, 200, { 'Content-Type': textContentTypes[extension] })
+    }
+    if (content instanceof Uint8Array && binaryContentTypes[extension]) {
+        const body = new Uint8Array(content.byteLength)
+        body.set(content)
+        return c.body(body, 200, { 'Content-Type': binaryContentTypes[extension] })
+    }
+    return c.notFound()
 }
 
-export const notFoundRequest = (c: Context) => {
-    const targetSuffix = `/src/users/pages/404.md`;
-    const markdown = pagesInMarkdown[targetSuffix] ?? `
+export const notFoundRequest = async (c: Context) => {
+    const fallbackMarkdown = await storage.objects.read('/src/users/pages/404.md')
+    const markdown = (typeof fallbackMarkdown === 'string' ? fallbackMarkdown : null) ?? `
         --- \n\n
         title: Page did not exist \n\n
         description: this page did nto exist anymore. \n\n
