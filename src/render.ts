@@ -1,6 +1,6 @@
 import { type Context } from 'hono'
 
-import md from "./markdown"
+import { markdownToHTML } from "./markdown"
 import renderEngine from './engine'
 import storage from './storage'
 import pageTemplate from '/src/theme/page.html?raw';
@@ -19,32 +19,16 @@ export const pageRequest = async (c: Context) => {
         return c.notFound() // sorry, no resources
     }
 
-    const markdown = markdownContent.replace(/^[ \t]+/gm, '').trim();
-
-    //kick out frontmatter
-    const newMarkdown = markdown.replace(/^---[\s\S]*?---\s*/, '');
-    const frontmatter = markdown.match(/^---([\s\S]*?)---/);
-
-    // get metadata
-    const extractedFrontmatter = frontmatter ? frontmatter[1].split('\n').reduce((acc: any, line: string) => {
-        const [key, ...rest] = line.split(':');
-        if (key && rest.length > 0) {
-            acc[key.trim()] = rest.join(':').trim();
-        }
-        return acc;
-    }, {}) : null;
+    const contentData = markdownToHTML(markdownContent);
 
     // got data.
     const data = {
         template: pageTemplate,
-        content: {
-            markdown: newMarkdown,
-            html: md.render(newMarkdown),
-        },
+        content: contentData,
         meta: {
             url: c.req.url,
             relativeUrl: cleanPath,
-            ...extractedFrontmatter
+            ...contentData.frontmatter
         },
         settings: {
             logoPath: {
@@ -145,35 +129,19 @@ export const notFoundRequest = async (c: Context) => {
         \n\n
         The page you are looking for does not exist. \n\n
         \n\n
-        **Path: ${c.req.path}** \n\n 
-        \n\n
-        St. Anthony is on the way to help you.
+        You can go back to [Home Page](/)
     `.replace(/^[ \t]+/gm, '').trim();
 
-    //kick out frontmatter
-    const newMarkdown = markdown.replace(/^---[\s\S]*?---\s*/, '');
-    const frontmatter = markdown.match(/^---([\s\S]*?)---/);
-
-    // get metadata
-    const extractedFrontmatter = frontmatter ? frontmatter[1].split('\n').reduce((acc: any, line: string) => {
-        const [key, ...rest] = line.split(':');
-        if (key && rest.length > 0) {
-            acc[key.trim()] = rest.join(':').trim();
-        }
-        return acc;
-    }, {}) : {};
+    const contentData = markdownToHTML(markdown);
 
     // got data.
     const data = {
         template: pageTemplate,
-        content: {
-            markdown: newMarkdown,
-            html: md.render(newMarkdown),
-        },
+        content: contentData,
         meta: {
             url: c.req.url,
             relativeUrl: c.req.path.replace(/^\/+/, '').replace(/\/+$/, ''),
-            ...extractedFrontmatter
+            ...contentData.frontmatter
         },
         settings: {
             logoPath: {
