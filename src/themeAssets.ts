@@ -1,6 +1,6 @@
 import { type Context } from 'hono'
 
-import storage from './storage'
+import type { CloudflareAppEnvironment } from './storage'
 import { isValidString } from "./isValidString"
 
 
@@ -50,14 +50,15 @@ const binaryContentTypes: Record<string, string> = {
 }
 
 
-export const assetsUploadsHandling = async (c: Context) => {
+export const assetsUploadsHandling = async (c: Context<CloudflareAppEnvironment>) => {
     const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
 
+    const storage = c.get('storage')
     let assetPath = `/src/users/uploads/${cleanPath}`
-    let content = await storage.objects.read(assetPath)
+    let content = await readObjectContent(assetPath, storage)
     if (content === null) {
         assetPath = `/src/users/uploads/${cleanPath.replace(/\/+$/, '')}/index.html`
-        content = await storage.objects.read(assetPath)
+        content = await readObjectContent(assetPath, storage)
     }
     if (content === null) return c.notFound()
 
@@ -74,14 +75,15 @@ export const assetsUploadsHandling = async (c: Context) => {
     return c.notFound()
 }
 
-export const themeHandler = async (c: Context) => {
+export const themeHandler = async (c: Context<CloudflareAppEnvironment>) => {
     const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
 
+    const storage = c.get('storage')
     let assetPath = `/src/theme/static/${cleanPath}`
-    let content = await storage.objects.read(assetPath)
+    let content = await readObjectContent(assetPath, storage)
     if (content === null) {
         assetPath = `/src/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
-        content = await storage.objects.read(assetPath)
+        content = await readObjectContent(assetPath, storage)
     }
     if (content === null) return c.notFound()
 
@@ -96,4 +98,19 @@ export const themeHandler = async (c: Context) => {
         return c.body(body, 200, { 'Content-Type': binaryContentTypes[extension] })
     }
     return c.notFound()
+}
+
+const readObjectContent = async (
+    path: string,
+    storage: CloudflareAppEnvironment['Variables']['storage'],
+): Promise<assets> => {
+    const object = await storage.objects.get(path)
+    if (!object) return null
+
+    const extension = path.split('.').pop()?.toLowerCase() ?? ''
+    if (binaryContentTypes[extension]) {
+        return new Uint8Array(await object.arrayBuffer())
+    }
+
+    return object.text()
 }

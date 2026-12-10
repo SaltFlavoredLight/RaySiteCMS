@@ -2,12 +2,12 @@ import { type Context } from 'hono'
 
 import { markdownToHTML } from "./markdown"
 import renderEngine from './engine'
-import storage from './storage'
+import type { CloudflareAppEnvironment } from './storage'
 import pageTemplate from '/src/theme/page.html?raw';
 import { stringSwitcher } from "./isValidString"
 
 
-const gernarteHTMLRequest = function (markdown: string, c: Context) {
+const gernarteHTMLRequest = function (markdown: string, c: Context<CloudflareAppEnvironment>) {
     const contentData = markdownToHTML(markdown)
 
     const settings = {
@@ -36,7 +36,7 @@ const gernarteHTMLRequest = function (markdown: string, c: Context) {
     return html
 }
 
-export const pageRequest = async (c: Context) => {
+export const pageRequest = async (c: Context<CloudflareAppEnvironment>) => {
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
     if (cleanPath.split('/').some((part) => part === '..' || part.startsWith('..'))) {
         return c.notFound();
@@ -47,10 +47,11 @@ export const pageRequest = async (c: Context) => {
         : ['/src/users/pages/index.md'];
 
     let markdownContent: string | null = null;
+    const storage = c.get('storage')
     for (const path of candidates) {
-        const content = await storage.objects.read(path);
-        if (typeof content === 'string') {
-            markdownContent = content;
+        const object = await storage.objects.get(path);
+        if (object) {
+            markdownContent = await object.text();
             break;
         }
     }
@@ -63,7 +64,7 @@ export const pageRequest = async (c: Context) => {
 };
 
 
-export const notFoundRequest = async (c: Context) => {
+export const notFoundRequest = async (c: Context<CloudflareAppEnvironment>) => {
     const default404Message = `
         --- \n\n
         title: Page did not exist \n\n
@@ -76,7 +77,9 @@ export const notFoundRequest = async (c: Context) => {
         You can go back to [Home Page](/)
     `.replace(/^[ \t]+/gm, '').trim();
 
-    const custom404Message = await storage.objects.read('/src/users/pages/404.md')
+    const storage = c.get('storage')
+    const custom404Object = await storage.objects.get('/src/users/pages/404.md')
+    const custom404Message = custom404Object ? await custom404Object.text() : null
     const markdown = stringSwitcher(custom404Message, default404Message)
 
     // temp.
