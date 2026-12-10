@@ -41,16 +41,45 @@ const gernarteHTMLRequest = function (markdown: string, c: Context) {
 
 const textContentTypes: Record<string, string> = {
     css: 'text/css; charset=utf-8',
+    csv: 'text/csv; charset=utf-8',
     html: 'text/html; charset=utf-8',
+    js: 'text/javascript; charset=utf-8',
+    json: 'application/json; charset=utf-8',
     md: 'text/plain; charset=utf-8',
     mjs: 'text/javascript; charset=utf-8',
+    rss: 'application/rss+xml; charset=utf-8',
+    svg: 'image/svg+xml; charset=utf-8',
     txt: 'text/plain; charset=utf-8',
     xml: 'application/xml; charset=utf-8',
 }
+
 const binaryContentTypes: Record<string, string> = {
+    aac: 'audio/aac',
+    avif: 'image/avif',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    eot: 'application/vnd.ms-fontobject',
+    flac: 'audio/flac',
+    gif: 'image/gif',
     ico: 'image/x-icon',
+    jpeg: 'image/jpeg',
+    jpg: 'image/jpeg',
+    mp3: 'audio/mpeg',
+    mp4: 'video/mp4',
+    ogg: 'audio/ogg',
+    otf: 'font/otf',
+    pdf: 'application/pdf',
     png: 'image/png',
+    ttf: 'font/ttf',
+    wasm: 'application/wasm',
+    wav: 'audio/wav',
+    webm: 'video/webm',
     webp: 'image/webp',
+    woff: 'font/woff',
+    woff2: 'font/woff2',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    zip: 'application/zip',
 }
 
 
@@ -104,22 +133,29 @@ export const themeHandler = async (c: Context) => {
 
 
 
-
 export const pageRequest = async (c: Context) => {
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
-
-    // Handle root path ("") explicitly
-    const targetPath = cleanPath ? `/src/users/pages/${cleanPath}.md` : '/src/users/pages/index.md';
-    const indexTargetPath = cleanPath ? `/src/users/pages/${cleanPath}/index.md` : '/src/users/pages/index.md';
-
-    const markdownContent = await storage.objects.read(targetPath)
-        ?? await storage.objects.read(indexTargetPath);
-
-    if (typeof markdownContent !== 'string') {
-        return c.notFound() // sorry, no resources
+    if (cleanPath.split('/').some((part) => part === '..' || part.startsWith('..'))) {
+        return c.notFound();
     }
 
-    // temp.
+    const candidates = cleanPath
+        ? [`/src/users/pages/${cleanPath}.md`, `/src/users/pages/${cleanPath}/index.md`]
+        : ['/src/users/pages/index.md'];
+
+    let markdownContent: string | null = null;
+    for (const path of candidates) {
+        const content = await storage.objects.read(path);
+        if (typeof content === 'string') {
+            markdownContent = content;
+            break;
+        }
+    }
+
+    if (typeof markdownContent !== 'string') {
+        return c.notFound();
+    }
+
     return c.html(gernarteHTMLRequest(markdownContent, c), 200);
 };
 
