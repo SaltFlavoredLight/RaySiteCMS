@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
-import { themeHandler, assetsUploadsHandling, pageRequest, notFoundRequest } from './render'
+import { pageRequest, notFoundRequest } from './pages'
+import { themeHandler, assetsUploadsHandling } from './themeAssets'
 
 const app = new Hono()
 

@@ -1,43 +1,10 @@
 import { type Context } from 'hono'
 
-import { markdownToHTML } from "./markdown"
-import renderEngine from './engine'
 import storage from './storage'
-import pageTemplate from '/src/theme/page.html?raw';
-import { isValidString, stringSwitcher } from "./isValidString"
+import { isValidString } from "./isValidString"
 
 
 type assets = string | Uint8Array | null
-
-
-const gernarteHTMLRequest = function (markdown: string, c: Context) {
-    const contentData = markdownToHTML(markdown)
-
-    const settings = {
-        logoPath: {
-            type: 'image',
-            name: 'logo.webp',
-            path: '/raysite-static/uploads/logo.webp',
-        },
-    }
-
-    // got data.
-    const data = {
-        template: pageTemplate,
-        content: contentData,
-        meta: {
-            url: c.req.url,
-            relativeUrl: c.req.path.replace(/^\/+/, '').replace(/\/+$/, ''),
-            ...contentData.frontmatter
-        },
-        settings: settings
-    }
-
-    // create HTML based on data passed in.
-    const html = renderEngine(data)
-
-    return html
-}
 
 const textContentTypes: Record<string, string> = {
     css: 'text/css; charset=utf-8',
@@ -129,53 +96,4 @@ export const themeHandler = async (c: Context) => {
         return c.body(body, 200, { 'Content-Type': binaryContentTypes[extension] })
     }
     return c.notFound()
-}
-
-
-
-export const pageRequest = async (c: Context) => {
-    const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
-    if (cleanPath.split('/').some((part) => part === '..' || part.startsWith('..'))) {
-        return c.notFound();
-    }
-
-    const candidates = cleanPath
-        ? [`/src/users/pages/${cleanPath}.md`, `/src/users/pages/${cleanPath}/index.md`]
-        : ['/src/users/pages/index.md'];
-
-    let markdownContent: string | null = null;
-    for (const path of candidates) {
-        const content = await storage.objects.read(path);
-        if (typeof content === 'string') {
-            markdownContent = content;
-            break;
-        }
-    }
-
-    if (typeof markdownContent !== 'string') {
-        return c.notFound();
-    }
-
-    return c.html(gernarteHTMLRequest(markdownContent, c), 200);
-};
-
-
-export const notFoundRequest = async (c: Context) => {
-    const default404Message = `
-        --- \n\n
-        title: Page did not exist \n\n
-        description: this page did nto exist anymore. \n\n
-        --- \n\n
-        Error 404: Page Not Found \n\n
-        \n\n
-        The page you are looking for does not exist. \n\n
-        \n\n
-        You can go back to [Home Page](/)
-    `.replace(/^[ \t]+/gm, '').trim();
-
-    const custom404Message = await storage.objects.read('/src/users/pages/404.md')
-    const markdown = stringSwitcher(custom404Message, default404Message)
-
-    // temp.
-    return c.html(gernarteHTMLRequest(markdown, c), 404);
 }
