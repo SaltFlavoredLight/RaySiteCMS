@@ -6,6 +6,10 @@ import storage from './storage'
 import pageTemplate from '/src/theme/page.html?raw';
 import { isValidString, stringSwitcher } from "./isValidString"
 
+
+type assets = string | Uint8Array | null
+
+
 const gernarteHTMLRequest = function (markdown: string, c: Context) {
     const contentData = markdownToHTML(markdown)
 
@@ -48,6 +52,7 @@ const binaryContentTypes: Record<string, string> = {
     png: 'image/png',
     webp: 'image/webp',
 }
+
 
 export const assetsUploadsHandling = async (c: Context) => {
     const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
