@@ -48,9 +48,9 @@ export const pageRequest = async (c: Context) => {
 
     let markdownContent: string | null = null;
     for (const path of candidates) {
-        const content = await storage.objects.read(path);
-        if (typeof content === 'string') {
-            markdownContent = content;
+        const object = await storage.objects.get(path);
+        if (object) {
+            markdownContent = await object.text();
             break;
         }
     }
@@ -76,7 +76,8 @@ export const notFoundRequest = async (c: Context) => {
         You can go back to [Home Page](/)
     `.replace(/^[ \t]+/gm, '').trim();
 
-    const custom404Message = await storage.objects.read('/src/users/pages/404.md')
+    const custom404Object = await storage.objects.get('/src/users/pages/404.md')
+    const custom404Message = custom404Object ? await custom404Object.text() : null
     const markdown = stringSwitcher(custom404Message, default404Message)
 
     // temp.
