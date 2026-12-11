@@ -1,16 +1,16 @@
 import { Hono, type Context } from 'hono'
 import { pageRequest, notFoundRequest } from './pages'
 import { themeHandler, assetsUploadsHandling } from './themeAssets'
-import type { CloudflareAppEnvironment } from './storage'
-import type { StorageAPI } from './adapter/api'
+import type { RuntimeEnvironment, StorageAPI } from './storage'
 
-export const createApp = (
-    getStorage: (context: Context<CloudflareAppEnvironment>) => StorageAPI,
+export const App = <E extends RuntimeEnvironment>(
+    services: StorageAPI | ((context: Context<E>) => StorageAPI),
 ) => {
-    const app = new Hono<CloudflareAppEnvironment>()
+    const getServices = typeof services === 'function' ? services : () => services
+    const app = new Hono<E>()
 
     app.use('*', async (c, next) => {
-        c.set('storage', getStorage(c))
+        c.set('storage', getServices(c))
         await next()
     })
 

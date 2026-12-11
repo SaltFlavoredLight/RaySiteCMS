@@ -1,28 +1,16 @@
 {
-  "name": "my-app",
+  "name": "raysite-cms",
+  "private": true,
   "type": "module",
+  "workspaces": [
+    "adapters/*"
+  ],
   "scripts": {
-    "dev": "vite",
-    "dev:node": "node server.mjs",
-    "build": "vite build",
-    "preview": "$npm_execpath run build && vite preview",
-    "deploy": "$npm_execpath run build && wrangler deploy",
-    "cf-typegen": "wrangler types --env-interface CloudflareBindings"
-  },
-  "dependencies": {
-    "@hono/node-server": "^2.1.11",
-    "better-sqlite3": "^13.2.0",
-    "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.16",
-    "markdown-it": "^15.0.3"
-  },
-  "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.44.0",
-    "@cloudflare/workers-types": "^5.20261209.1",
-    "@types/better-sqlite3": "^9.6.0",
-    "drizzle-kit": "^0.31.11",
-    "typescript": "^7.0.2",
-    "vite": "^8.1.4",
-    "wrangler": "^4.172.1"
+    "dev": "npm run dev --workspace @raysite/adapter-cloudflare",
+    "dev:node": "npm run dev --workspace @raysite/adapter-node",
+    "build": "npm run build --workspace @raysite/adapter-cloudflare",
+    "preview": "npm run preview --workspace @raysite/adapter-cloudflare",
+    "deploy": "npm run deploy --workspace @raysite/adapter-cloudflare",
+    "cf-typegen": "npm run cf-typegen --workspace @raysite/adapter-cloudflare"
   }
 }

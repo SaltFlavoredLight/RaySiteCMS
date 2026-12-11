@@ -1,23 +1,23 @@
 import { serve } from '@hono/node-server'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 
+const projectRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
+process.chdir(projectRoot)
+
 const vite = await createServer({
+    root: projectRoot,
     configFile: false,
     server: { middlewareMode: true },
     appType: 'custom',
 })
 
 try {
-    const { default: app } = await vite.ssrLoadModule('/src/node-app.ts')
-    const server = serve({
-        fetch: (request) => app.fetch(request),
-        port: 2237,
-    }, (info) => {
-        console.log(`Node.js server listening on http://localhost:${info.port}`)
-    })
+    const { default: runtime } = await vite.ssrLoadModule('/adapters/node/src/index.ts')
 
     const shutdown = async () => {
-        server.close()
+        runtime.output?.close()
         await vite.close()
     }
 

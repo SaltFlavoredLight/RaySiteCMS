@@ -2,12 +2,12 @@ import { type Context } from 'hono'
 
 import { markdownToHTML } from "./markdown"
 import renderEngine from './engine'
-import type { CloudflareAppEnvironment } from './storage'
+import type { RuntimeEnvironment } from './storage'
 import pageTemplate from '/src/theme/page.html?raw';
 import { stringSwitcher } from "./isValidString"
 
 
-const gernarteHTMLRequest = function (markdown: string, c: Context<CloudflareAppEnvironment>) {
+const gernarteHTMLRequest = function <E extends RuntimeEnvironment>(markdown: string, c: Context<E>) {
     const contentData = markdownToHTML(markdown)
 
     const settings = {
@@ -36,7 +36,7 @@ const gernarteHTMLRequest = function (markdown: string, c: Context<CloudflareApp
     return html
 }
 
-export const pageRequest = async (c: Context<CloudflareAppEnvironment>) => {
+export const pageRequest = async <E extends RuntimeEnvironment>(c: Context<E>) => {
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
     if (cleanPath.split('/').some((part) => part === '..' || part.startsWith('..'))) {
         return c.notFound();
@@ -64,7 +64,7 @@ export const pageRequest = async (c: Context<CloudflareAppEnvironment>) => {
 };
 
 
-export const notFoundRequest = async (c: Context<CloudflareAppEnvironment>) => {
+export const notFoundRequest = async <E extends RuntimeEnvironment>(c: Context<E>) => {
     const default404Message = `
         --- \n\n
         title: Page did not exist \n\n

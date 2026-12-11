@@ -1,0 +1,26 @@
+{
+  "name": "@raysite/adapter-cloudflare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config vite.config.ts",
+    "build": "vite build --config vite.config.ts",
+    "preview": "npm run build && vite preview --config vite.config.ts",
+    "deploy": "npm run build && wrangler deploy --config wrangler.jsonc",
+    "cf-typegen": "wrangler types --config wrangler.jsonc --env-interface CloudflareBindings"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.16",
+    "markdown-it": "^15.0.3"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.44.0",
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "@types/node": "^26.0.0",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.1.4",
+    "wrangler": "^4.172.1"
+  }
+}

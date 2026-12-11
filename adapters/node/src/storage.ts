@@ -7,8 +7,8 @@ import { cwd } from 'node:process'
 import { and, asc, eq, gt, lte, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
-import { kvEntries } from '../db/schema'
-import type { StorageAPI } from './api'
+import { kvEntries } from '../../../src/db/schema'
+import type { NodeStorageAPI } from './api'
 
 const projectDirectory = cwd()
 const usersDirectory = resolve(projectDirectory, 'users')
@@ -774,7 +774,7 @@ function checksumMatches(
     return actual === bytes.toString('hex')
 }
 
-const storage: StorageAPI = {
+const storage: NodeStorageAPI = {
     database,
     keyvalue,
     objects,

@@ -1,5 +1,5 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "my-app",
   "main": "./src/index.ts",
   "compatibility_date": "2026-12-01",
@@ -8,7 +8,7 @@
       "binding": "DB",
       "database_name": "my-db",
       "database_id": "<YOUR_D1_DATABASE_ID>",
-      "migrations_dir": "drizzle/migrations"
+      "migrations_dir": "../../drizzle/migrations"
     }
   ],
   "kv_namespaces": [

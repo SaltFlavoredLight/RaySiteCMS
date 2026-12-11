@@ -1,6 +1,6 @@
 import { type Context } from 'hono'
 
-import type { CloudflareAppEnvironment } from './storage'
+import type { RuntimeEnvironment, StorageAPI } from './storage'
 import { isValidString } from "./isValidString"
 
 
@@ -50,7 +50,7 @@ const binaryContentTypes: Record<string, string> = {
 }
 
 
-export const assetsUploadsHandling = async (c: Context<CloudflareAppEnvironment>) => {
+export const assetsUploadsHandling = async <E extends RuntimeEnvironment>(c: Context<E>) => {
     const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
 
     const storage = c.get('storage')
@@ -75,7 +75,7 @@ export const assetsUploadsHandling = async (c: Context<CloudflareAppEnvironment>
     return c.notFound()
 }
 
-export const themeHandler = async (c: Context<CloudflareAppEnvironment>) => {
+export const themeHandler = async <E extends RuntimeEnvironment>(c: Context<E>) => {
     const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
 
     const storage = c.get('storage')
@@ -102,7 +102,7 @@ export const themeHandler = async (c: Context<CloudflareAppEnvironment>) => {
 
 const readObjectContent = async (
     path: string,
-    storage: CloudflareAppEnvironment['Variables']['storage'],
+    storage: StorageAPI,
 ): Promise<assets> => {
     const object = await storage.objects.get(path)
     if (!object) return null
