@@ -1,14 +1,3 @@
-import MarkdownIt from 'markdown-it'
-
-import pageTemplate from '/src/theme/page.html?raw';
-
-// setup MarkdownIt
-const md = new MarkdownIt({
-    html: true,
-    linkify: true,
-    typographer: true
-})
-
 export const renderDynamicTemplate = (template: string, data: any) => {
     return template.replace(/\{\{([\s\S]*?)\}\}/g, (match, pathString) => {
         const keys = pathString.split(':').map((k: string) => k.trim());
