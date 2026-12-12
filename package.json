@@ -9,12 +9,15 @@
     "cf-typegen": "wrangler types --env-interface CloudflareBindings"
   },
   "dependencies": {
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.13.16",
     "markdown-it": "^15.0.3"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.44.0",
+    "@cloudflare/workers-types": "^5.20261210.1",
     "vite": "^8.1.4",
+    "vitest": "^5.1.2",
     "wrangler": "^4.110.0"
   }
 }

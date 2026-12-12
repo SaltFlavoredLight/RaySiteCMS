@@ -1,6 +1,5 @@
 import { type Context } from 'hono'
 
-import storage from './storage'
 import { isValidString } from "./isValidString"
 
 
@@ -52,12 +51,13 @@ const binaryContentTypes: Record<string, string> = {
 
 export const assetsUploadsHandling = async (c: Context) => {
     const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
+    const services = c.get('services')
 
     let assetPath = `/src/users/uploads/${cleanPath}`
-    let content = await storage.objects.read(assetPath)
+    let content = await services.storage.objects.read(assetPath)
     if (content === null) {
         assetPath = `/src/users/uploads/${cleanPath.replace(/\/+$/, '')}/index.html`
-        content = await storage.objects.read(assetPath)
+        content = await services.storage.objects.read(assetPath)
     }
     if (content === null) return c.notFound()
 
@@ -76,12 +76,13 @@ export const assetsUploadsHandling = async (c: Context) => {
 
 export const themeHandler = async (c: Context) => {
     const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
+    const services = c.get('services')
 
     let assetPath = `/src/theme/static/${cleanPath}`
-    let content = await storage.objects.read(assetPath)
+    let content = await services.storage.objects.read(assetPath)
     if (content === null) {
         assetPath = `/src/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
-        content = await storage.objects.read(assetPath)
+        content = await services.storage.objects.read(assetPath)
     }
     if (content === null) return c.notFound()
 

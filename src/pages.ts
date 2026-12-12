@@ -2,7 +2,6 @@ import { type Context } from 'hono'
 
 import { markdownToHTML } from "./markdown"
 import renderEngine from './engine'
-import storage from './storage'
 import pageTemplate from '/src/theme/page.html?raw';
 import { stringSwitcher } from "./isValidString"
 
@@ -37,18 +36,20 @@ const gernarteHTMLRequest = function (markdown: string, c: Context) {
 }
 
 export const pageRequest = async (c: Context) => {
+    const services = c.get('services')
+
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
     if (cleanPath.split('/').some((part) => part === '..' || part.startsWith('..'))) {
         return c.notFound();
     }
 
     const candidates = cleanPath
-        ? [`/src/users/pages/${cleanPath}.md`, `/src/users/pages/${cleanPath}/index.md`]
+        ? [`/src/users/pages/${cleanPath}.md`, `/site/users/pages/${cleanPath}/index.md`]
         : ['/src/users/pages/index.md'];
 
     let markdownContent: string | null = null;
     for (const path of candidates) {
-        const content = await storage.objects.read(path);
+        const content = await services.storage.objects.read(path);
         if (typeof content === 'string') {
             markdownContent = content;
             break;
@@ -76,7 +77,8 @@ export const notFoundRequest = async (c: Context) => {
         You can go back to [Home Page](/)
     `.replace(/^[ \t]+/gm, '').trim();
 
-    const custom404Message = await storage.objects.read('/src/users/pages/404.md')
+    const services = c.get('services')
+    const custom404Message = await services.storage.objects.read('/site/users/pages/404.md')
     const markdown = stringSwitcher(custom404Message, default404Message)
 
     // temp.
