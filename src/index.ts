@@ -1,12 +1,9 @@
 import { Hono } from 'hono'
 import { pageRequest, notFoundRequest } from './pages'
 import { themeHandler, assetsUploadsHandling } from './themeAssets'
-import { Services, type ServicesEnv } from './service'
+import { Services, type AppEnv } from './service'
 
-const app = new Hono<{ 
-    Bindings: ServicesEnv; 
-    Variables: { services: Services } 
-}>()
+const app = new Hono<AppEnv>()
 
 // binding storage service
 app.use('*', async (c, next) => {

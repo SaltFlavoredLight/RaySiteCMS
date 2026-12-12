@@ -1,4 +1,5 @@
 import { type Context } from 'hono'
+import type { AppEnv } from './service'
 
 import { markdownToHTML } from "./markdown"
 import renderEngine from './engine'
@@ -35,7 +36,7 @@ const gernarteHTMLRequest = function (markdown: string, c: Context) {
     return html
 }
 
-export const pageRequest = async (c: Context) => {
+export const pageRequest = async (c: Context<AppEnv>) => {
     const services = c.get('services')
 
     const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
@@ -44,14 +45,14 @@ export const pageRequest = async (c: Context) => {
     }
 
     const candidates = cleanPath
-        ? [`/src/users/pages/${cleanPath}.md`, `/site/users/pages/${cleanPath}/index.md`]
-        : ['/src/users/pages/index.md'];
+        ? [`/site/users/pages/${cleanPath}.md`, `/site/users/pages/${cleanPath}/index.md`]
+        : ['/site/users/pages/index.md'];
 
     let markdownContent: string | null = null;
     for (const path of candidates) {
-        const content = await services.storage.objects.read(path);
-        if (typeof content === 'string') {
-            markdownContent = content;
+        const object = await services.r2.get(path.replace(/^\/+/, ''))
+        if (object) {
+            markdownContent = await object.text()
             break;
         }
     }
@@ -64,7 +65,7 @@ export const pageRequest = async (c: Context) => {
 };
 
 
-export const notFoundRequest = async (c: Context) => {
+export const notFoundRequest = async (c: Context<AppEnv>) => {
     const default404Message = `
         --- \n\n
         title: Page did not exist \n\n
@@ -78,7 +79,8 @@ export const notFoundRequest = async (c: Context) => {
     `.replace(/^[ \t]+/gm, '').trim();
 
     const services = c.get('services')
-    const custom404Message = await services.storage.objects.read('/site/users/pages/404.md')
+    const custom404Object = await services.r2.get('site/users/pages/404.md')
+    const custom404Message = custom404Object ? await custom404Object.text() : null
     const markdown = stringSwitcher(custom404Message, default404Message)
 
     // temp.

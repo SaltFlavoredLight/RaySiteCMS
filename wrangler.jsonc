@@ -1,6 +1,31 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "my-app",
+  "name": "raysite-cms",
   "compatibility_date": "2025-08-03",
-  "main": "./src/index.ts"
+  "main": "./src/index.ts",
+  // Keep local development isolated from Cloudflare resources.
+  // Create the matching remote resources and replace local IDs before deploying.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "raysite-cms-d1",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "migrations_dir": "drizzle",
+      "remote": false
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      "id": "raysite-cms-kv",
+      "remote": false
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "raysite-cms-r2",
+      "remote": false
+    }
+  ]
 }

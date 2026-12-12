@@ -1,9 +1,11 @@
 import { type Context } from 'hono'
+import type { AppEnv } from './service'
 
 import { isValidString } from "./isValidString"
 
 
 type assets = string | Uint8Array | null
+type AppContext = Context<AppEnv>
 
 const textContentTypes: Record<string, string> = {
     css: 'text/css; charset=utf-8',
@@ -48,16 +50,24 @@ const binaryContentTypes: Record<string, string> = {
     zip: 'application/zip',
 }
 
-
-export const assetsUploadsHandling = async (c: Context) => {
-    const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
+const readStoredAsset = async (c: AppContext, assetPath: string): Promise<assets> => {
+    const extension = assetPath.split('.').pop()?.toLowerCase() ?? ''
     const services = c.get('services')
+    const object = await services.r2.get(assetPath.replace(/^\/+/, ''))
+    if (!object) return null
+    if (textContentTypes[extension]) return object.text()
+    if (binaryContentTypes[extension]) return new Uint8Array(await object.arrayBuffer())
+    return null
+}
+
+export const assetsUploadsHandling = async (c: AppContext) => {
+    const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
 
     let assetPath = `/src/users/uploads/${cleanPath}`
-    let content = await services.storage.objects.read(assetPath)
+    let content = await readStoredAsset(c, assetPath)
     if (content === null) {
         assetPath = `/src/users/uploads/${cleanPath.replace(/\/+$/, '')}/index.html`
-        content = await services.storage.objects.read(assetPath)
+        content = await readStoredAsset(c, assetPath)
     }
     if (content === null) return c.notFound()
 
@@ -74,15 +84,14 @@ export const assetsUploadsHandling = async (c: Context) => {
     return c.notFound()
 }
 
-export const themeHandler = async (c: Context) => {
+export const themeHandler = async (c: AppContext) => {
     const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
-    const services = c.get('services')
 
     let assetPath = `/src/theme/static/${cleanPath}`
-    let content = await services.storage.objects.read(assetPath)
+    let content = await readStoredAsset(c, assetPath)
     if (content === null) {
         assetPath = `/src/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
-        content = await services.storage.objects.read(assetPath)
+        content = await readStoredAsset(c, assetPath)
     }
     if (content === null) return c.notFound()
 
