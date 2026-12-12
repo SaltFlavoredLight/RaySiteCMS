@@ -36,6 +36,7 @@ RaySiteCMS/
 │       │   ├── 0000_snapshot.json
 │       │   └── _journal.json
 │       └── 0000_lowly_dakota_north.sql
+├── drizzle.kv.config.ts
 ├── public/
 │   ├── favicon.ico
 │   └── favicon.png
