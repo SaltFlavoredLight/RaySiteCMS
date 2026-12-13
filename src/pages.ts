@@ -60,7 +60,7 @@ export const pageRequest = async (c: Context<AppEnv>) => {
         return c.notFound();
     }
 
-    const pageTemplateObj = await services.r2.get('site/theme/pages/page.html')
+    const pageTemplateObj = await services.r2.get('site/theme/page.html')
     const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
 
     return c.html(gernarteHTMLRequest(markdownContent, c, pageTemplate), 200);
@@ -81,7 +81,7 @@ export const notFoundRequest = async (c: Context<AppEnv>) => {
     `.replace(/^[ \t]+/gm, '').trim();
 
     const services = c.get('services')
-    const custom404Object = await services.r2.get('site/theme/pages/404.md')
+    const custom404Object = await services.r2.get('site/users/pages/404.md')
     const custom404Message = custom404Object ? await custom404Object.text() : null
     const markdown = stringSwitcher(custom404Message, default404Message)
 

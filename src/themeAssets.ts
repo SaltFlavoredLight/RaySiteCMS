@@ -63,10 +63,10 @@ const readStoredAsset = async (c: AppContext, assetPath: string): Promise<assets
 export const assetsUploadsHandling = async (c: AppContext) => {
     const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
 
-    let assetPath = `/src/users/uploads/${cleanPath}`
+    let assetPath = `/site/users/uploads/${cleanPath}`
     let content = await readStoredAsset(c, assetPath)
     if (content === null) {
-        assetPath = `/src/users/uploads/${cleanPath.replace(/\/+$/, '')}/index.html`
+        assetPath = `/site/users/uploads/${cleanPath.replace(/\/+$/, '')}/index.html`
         content = await readStoredAsset(c, assetPath)
     }
     if (content === null) return c.notFound()
@@ -87,10 +87,10 @@ export const assetsUploadsHandling = async (c: AppContext) => {
 export const themeHandler = async (c: AppContext) => {
     const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
 
-    let assetPath = `/src/theme/static/${cleanPath}`
+    let assetPath = `/site/theme/static/${cleanPath}`
     let content = await readStoredAsset(c, assetPath)
     if (content === null) {
-        assetPath = `/src/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
+        assetPath = `/site/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
         content = await readStoredAsset(c, assetPath)
     }
     if (content === null) return c.notFound()
