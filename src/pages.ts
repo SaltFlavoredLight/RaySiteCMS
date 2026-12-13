@@ -3,11 +3,10 @@ import type { AppEnv } from './service'
 
 import { markdownToHTML } from "./markdown"
 import renderEngine from './engine'
-import pageTemplate from '/src/theme/page.html?raw';
 import { stringSwitcher } from "./isValidString"
 
 
-const gernarteHTMLRequest = function (markdown: string, c: Context) {
+const gernarteHTMLRequest = function (markdown: string, c: Context, template: string) {
     const contentData = markdownToHTML(markdown)
 
     const settings = {
@@ -20,7 +19,7 @@ const gernarteHTMLRequest = function (markdown: string, c: Context) {
 
     // got data.
     const data = {
-        template: pageTemplate,
+        template: template,
         content: contentData,
         meta: {
             url: c.req.url,
@@ -61,7 +60,10 @@ export const pageRequest = async (c: Context<AppEnv>) => {
         return c.notFound();
     }
 
-    return c.html(gernarteHTMLRequest(markdownContent, c), 200);
+    const pageTemplateObj = await services.r2.get('site/theme/pages/page.html')
+    const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
+
+    return c.html(gernarteHTMLRequest(markdownContent, c, pageTemplate), 200);
 };
 
 
@@ -79,10 +81,13 @@ export const notFoundRequest = async (c: Context<AppEnv>) => {
     `.replace(/^[ \t]+/gm, '').trim();
 
     const services = c.get('services')
-    const custom404Object = await services.r2.get('site/users/pages/404.md')
+    const custom404Object = await services.r2.get('site/theme/pages/404.md')
     const custom404Message = custom404Object ? await custom404Object.text() : null
     const markdown = stringSwitcher(custom404Message, default404Message)
 
+    const pageTemplateObj = await services.r2.get('site/theme/page.html')
+    const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
+
     // temp.
-    return c.html(gernarteHTMLRequest(markdown, c), 404);
+    return c.html(gernarteHTMLRequest(markdown, c, pageTemplate), 404);
 }
