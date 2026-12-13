@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "raysite-cms",
-  "compatibility_date": "2025-08-03",
+  "compatibility_date": "2026-12-12",
   "main": "./src/index.ts",
   // Keep local development isolated from Cloudflare resources.
   // Create the matching remote resources and replace local IDs before deploying.
