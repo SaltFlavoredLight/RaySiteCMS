@@ -7,8 +7,10 @@
     "deploy": "cf deploy",
     "typecheck": "cf workers types && tsc",
     "cf-typegen": "cf workers types",
-    "drizzle-kit": "drizzle-kit generate:config && drizzle-kit generate:migration",
-    "drizzle-migrate": "drizzle-kit migrate:latest"
+    "better-auth:generate": "npx @better-auth/cli@latest generate --config ./better-auth.config.ts --output ./src/db/schema.ts --yes",
+    "drizzle:generate": "drizzle-kit generate",
+    "drizzle:migrate": "drizzle-kit migrate",
+    "drizzle:migrate:local": "node --env-file=.env scripts/migrate-local.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
@@ -18,10 +20,20 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.0-rc.10",
+    "@cloudflare/workers-types": "^5.20261214.1",
     "@hono/cli": "^1.0.0",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "cf": "^1.0.0-rc.9",
     "drizzle-kit": "^0.31.11",
+    "pg": "^8.23.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.0"
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20261208.1": true
   }
 }
