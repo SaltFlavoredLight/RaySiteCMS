@@ -5,9 +5,13 @@
     "dev": "cf dev",
     "build": "cf build",
     "deploy": "cf deploy",
-    "typecheck": "cf workers types && tsc"
+    "typecheck": "cf workers types && tsc",
+    "cf-typegen": "cf workers types",
+    "drizzle-kit": "drizzle-kit generate:config && drizzle-kit generate:migration",
+    "drizzle-migrate": "drizzle-kit migrate:latest"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.0"
