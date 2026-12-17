@@ -19,9 +19,22 @@
   "type": "module",
   "main": "src/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "update": "wrangler types && npx drizzle-kit generate && npx wrangler d1 migrations apply raysite-cms-d1 --local"
   },
   "dependencies": {
-    "better-auth": "^1.7.30"
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.176.0"
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20261216.1": true
   }
 }

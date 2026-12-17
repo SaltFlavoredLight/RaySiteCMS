@@ -1,0 +1,22 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "raysite-cms",
+    "main": "src/index.ts",
+    "compatibility_date": "2026-12-17",
+    "upload_source_maps": true,
+    "observability": {
+        "enabled": true
+    },
+    "vars": {
+        "ENVIRONMENT": "production",
+        "API_BASE_URL": "https://api.example.com"
+    },
+    "d1_databases": [
+        {
+            "binding": "D1",
+            "database_name": "raysite-cms-d1",
+            "database_id": "<your-database-id>",
+            "migrations_dir": "./drizzle" // Must match Drizzle's 'out' directory
+        }
+    ]
+}
