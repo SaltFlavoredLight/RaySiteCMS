@@ -22,6 +22,6 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
-  },
-  "devDependencies": {}
+    "better-auth": "^1.7.30"
+  }
 }
