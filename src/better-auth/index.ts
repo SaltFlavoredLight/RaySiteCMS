@@ -1,6 +1,14 @@
-import { betterAuth } from "better-auth";
+import { betterAuth } from "better-auth/minimal";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import drizzleD1 from "#/drizzle";
 
 export const auth = betterAuth({
-    // @ts-expect-error skip this database step right now, we will use Drzzle later after setup.
-    database: new Database("./sqlite.db"), 
+    database: drizzleAdapter(drizzleD1, {
+        provider: "sqlite",
+    }),
+    emailAndPassword: {
+        enabled: true,
+    },
+    socialProviders: {
+    },
 });

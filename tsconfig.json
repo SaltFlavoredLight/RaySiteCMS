@@ -1,14 +1,29 @@
 {
-  "compilerOptions": {
-    "target": "esnext",
-    "module": "esnext",
-    "lib": ["esnext"],
-    "moduleResolution": "bundler",
-    "types": ["./worker-configuration.d.ts"],
-    "strict": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "isolatedModules": true
-  },
-  "include": ["src/**/*", "worker-configuration.d.ts"]
+    "compilerOptions": {
+        "target": "esnext",
+        "module": "esnext",
+        "lib": [
+            "esnext"
+        ],
+        "moduleResolution": "bundler",
+        "paths": {
+            "#src/*": [
+                "./src/*"
+            ],
+            "#/*": [
+                "./src/*"
+            ]
+        },
+        "types": [
+            "./worker-configuration.d.ts"
+        ],
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "isolatedModules": true
+    },
+    "include": [
+        "src/**/*",
+        "worker-configuration.d.ts"
+    ]
 }
