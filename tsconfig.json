@@ -12,6 +12,9 @@
             ],
             "#/*": [
                 "./src/*"
+            ],
+            "#root/*": [
+                "./*"
             ]
         },
         "types": [
@@ -25,5 +28,5 @@
     "include": [
         "src/**/*",
         "worker-configuration.d.ts"
-    ]
+, "drizzle.config.ts"    ]
 }
