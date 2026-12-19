@@ -20,8 +20,9 @@
     "main": "src/index.js",
     "scripts": {
         "test": "echo \"Error: no test specified\" && exit 1",
-        "dev": "wrangler dev --config wrangler.jsonc --local",
-        "update": "wrangler types && npx drizzle-kit generate && npx wrangler d1 migrations apply raysite-cms-d1 --local"
+        "dev": "wrangler dev --config wrangler.jsonc --local --port 2237",
+        "update": "wrangler types && npx drizzle-kit generate && npx wrangler d1 migrations apply raysite-cms-d1 --local",
+        "db:better-auth:generate": "npx auth@latest generate --config ./src/better-auth/index.ts --output ./src/drizzle/schema.ts -y"
     },
     "imports": {
         "#src/*": "./src/*",
@@ -32,6 +33,7 @@
         "drizzle-orm": "^0.45.4"
     },
     "devDependencies": {
+        "auth": "^1.7.31",
         "drizzle-kit": "^0.31.11",
         "typescript": "^7.1.2",
         "wrangler": "^4.176.0"
