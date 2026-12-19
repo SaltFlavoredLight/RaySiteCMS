@@ -19,11 +19,14 @@
     "type": "module",
     "main": "src/index.js",
     "scripts": {
+        "start": "npm run info",
+        "info": "echo Project: raysite-cms && echo Version: 0.0.1 && echo Author: Rayzhi && echo License: Apache-2.0 && echo Please run 'npm run setup' to set up the project. && echo Refer to the README.md for more information.",
         "type": "wrangler types",
         "auth:db:generate": "npx auth@latest generate --config ./src/better-auth/index.ts --output ./src/drizzle/schema.ts -y",
         "drizzle:generate": "npx drizzle-kit generate",
         "cf:db:migrate": "npx wrangler d1 migrations apply raysite-cms-d1 --local -y",
-        "dev": "wrangler dev --config wrangler.jsonc --local --port 2237",
+        "setup": "npm install && npm run type && npm run auth:db:generate && npm run drizzle:generate && npm run cf:db:migrate && echo [NOTE] ALL SET! run `npm run dev` to start the development server",
+        "dev": "echo [NOTE] run `npm run setup` first before run this script && wrangler dev --config wrangler.jsonc --local --port 2237",
         "build": "wrangler build --config wrangler.jsonc"
     },
     "imports": {
