@@ -11,12 +11,17 @@ const md = new MarkdownIt({
     html: true,
     linkify: true,
     typographer: true,
-    highlight: function (str, lang) {
+    highlight(str: string, lang: string): string {
         if (lang && hljs.getLanguage(lang)) {
             try {
-                return `<pre><code class="hljs">${hljs.highlight(str, { language: lang, ignoreIllegals: true }).value
-                    }</code></pre>`;
-            } catch (__) { }
+                const highlighted = hljs.highlight(str, {
+                    language: lang,
+                    ignoreIllegals: true,
+                }).value;
+                return `<pre><code class="hljs">${highlighted}</code></pre>`;
+            } catch {
+                // Fall back to escaped plain text if highlighting throws
+            }
         }
         return `<pre><code class="hljs">${md.utils.escapeHtml(str)}</code></pre>`;
     },
