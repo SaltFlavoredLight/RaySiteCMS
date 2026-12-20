@@ -1,27 +1,20 @@
 {
-  "name": "raysite-cms",
-  "version": "0.0.1",
-  "description": "A CMS built for Cloudflare, enterprise feature, together!",
-  "keywords": [
-    "Website",
-    "CMS"
-  ],
-  "homepage": "https://github.com/SaltFlavoredLight/RaySiteCMS#readme",
-  "bugs": {
-    "url": "https://github.com/SaltFlavoredLight/RaySiteCMS/issues"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/SaltFlavoredLight/RaySiteCMS.git"
-  },
-  "license": "Apache-2.0",
-  "author": "Rayzhi",
+  "name": "my-app",
   "type": "module",
-  "main": "src/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy",
+    "typecheck": "cf workers types && tsc"
   },
   "dependencies": {
+    "hono": "^5.0.0"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0-rc.10",
+    "@hono/cli": "^1.0.0",
+    "cf": "^1.0.0-rc.9",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0"
+  }
 }
