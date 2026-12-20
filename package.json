@@ -27,7 +27,8 @@
         "cf:db:migrate": "npx wrangler d1 migrations apply raysite-cms-d1 --local -y",
         "setup": "npm install && npm run type && npm run auth:db:generate && npm run drizzle:generate && npm run cf:db:migrate && echo [NOTE] ALL SET! run `npm run dev` to start the development server",
         "dev": "echo [NOTE] run `npm run setup` first before run this script && wrangler dev --config wrangler.jsonc --local --port 2237",
-        "build": "wrangler build --config wrangler.jsonc"
+        "build": "wrangler build --config wrangler.jsonc",
+        "create:user": "echo [NOTE] run `npm run setup` first before running this script && node ./tools/create-admin.cjs"
     },
     "imports": {
         "#src/*": "./src/*",
@@ -41,6 +42,7 @@
     "devDependencies": {
         "auth": "^1.7.31",
         "drizzle-kit": "^0.31.11",
+        "prompts": "^2.4.2",
         "typescript": "^7.1.2",
         "wrangler": "^4.176.0"
     },
