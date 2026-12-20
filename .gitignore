@@ -159,3 +159,6 @@ vite.config.ts.timestamp-*
 
 # Wrangler's local settings file
 .wrangler/
+/.wrangler
+/.cloudflare
+.dev.vars
