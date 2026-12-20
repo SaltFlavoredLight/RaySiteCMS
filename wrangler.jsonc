@@ -1,0 +1,23 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "my-worker",
+    "main": "src/index.ts",
+    "compatibility_date": "2026-12-20",
+    "observability": {
+        "enabled": true
+    },
+    // Public environment variables (store sensitive secrets in .dev.vars or via `wrangler secret put`)
+    "vars": {
+        "ENVIRONMENT": "development",
+        "API_URL": "https://api.example.com"
+    },
+
+    "d1_databases": [
+        {
+            "binding": "D1", // available in your Worker on env.DB
+            "database_name": "raysite-cms-d1",
+            "database_id": "<DATABASE_ID>",
+            "migrations_dir": "drizzle",
+        },
+    ],
+}
