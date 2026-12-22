@@ -3,20 +3,19 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "build": "wrangler build",
+    "build": "wrangler deploy --dry-run",
     "deploy": "wrangler deploy",
-    "typecheck": "wrangler types && tsc"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "wrangler d1 migrations apply raysite-cms-d2",
+    "typecheck": "wrangler types && tsc --noEmit"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.0"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.0-rc.10",
-    "@hono/cli": "^1.0.0",
     "drizzle-kit": "^0.31.11",
     "typescript": "^7.0.2",
-    "vite": "^8.3.0",
     "wrangler": "^4.176.0"
   },
   "allowScripts": {

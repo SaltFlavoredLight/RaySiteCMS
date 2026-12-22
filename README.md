@@ -1,21 +1,7 @@
-```txt
-npm install
-npm run dev
-```
+# RaySite CMS
 
-```txt
-npm run deploy
-```
+Open Source CMS system for everyone.
 
-Bindings are declared in `cloudflare.config.ts`. To generate the `Env` type from it, run:
-
-```txt
-npm run typecheck
-```
-
-Then pass `Env` as the generic when instantiating `Hono`:
-
-```ts
-// src/index.ts
-const app = new Hono<{ Bindings: Env }>()
-```
+> YOU ARE CURRENTLY VIEWING:
+>
+> Hono + Drizzle + Cloudflare Setup Example, from [Hono's Doc](https://hono.dev/examples/drizzle)

@@ -14,10 +14,10 @@
 
     "d1_databases": [
         {
-            "binding": "D2", // available in your Worker on env.DB
+            "binding": "D2",
             "database_name": "raysite-cms-d2",
             "database_id": "<DATABASE_ID>",
-            "migrations_dir": "drizzle",
+            "migrations_dir": "drizzle/d2",
         },
     ],
 }
