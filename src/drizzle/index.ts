@@ -1,11 +1,9 @@
-import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
-import { users } from './schema/d2'
-import { eq } from 'drizzle-orm'
+// db.ts
+import { drizzle } from 'drizzle-orm/d1'
+import { env } from 'cloudflare:workers'
+import * as schema from './schema'
 
-import type { Context } from 'hono'
-    
-function createDrizzle(c: Context) {
-    return drizzle(c.env.D2)
-}
+const Drizzle2 = drizzle(env.D2, { schema })
 
-export default createDrizzle
+export * from './schema'
+export default Drizzle2

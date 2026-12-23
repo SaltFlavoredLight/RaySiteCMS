@@ -1,26 +1,27 @@
 import { Hono } from 'hono'
-import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
 import { eq } from 'drizzle-orm'
-import { users } from './drizzle/schema/d2'
+import Drizzle2, { users } from './drizzle'
+
 
 const app = new Hono<{
   Bindings: Env
-  Variables: { db: DrizzleD1Database }
+  Variables: { database: typeof Drizzle2 }
 }>()
 
 app.use(async (c, next) => {
-  c.set('db', drizzle(c.env.D2))
+  c.set('database', Drizzle2)
   await next()
 })
 
+
 app.get('/users', async (c) => {
-  const allUsers = await c.var.db.select().from(users)
+  const allUsers = await c.var.database.select().from(users)
   return c.json(allUsers)
 })
 
 app.get('/users/:id', async (c) => {
   const id = Number(c.req.param('id'))
-  const user = await c.var.db
+  const user = await c.var.database
     .select()
     .from(users)
     .where(eq(users.id, id))
@@ -33,7 +34,7 @@ app.get('/users/:id', async (c) => {
 
 app.post('/users', async (c) => {
   const body = await c.req.json<{ email: string; name?: string }>()
-  const [user] = await c.var.db
+  const [user] = await c.var.database
     .insert(users)
     .values({ email: body.email, name: body.name })
     .returning()
@@ -41,10 +42,10 @@ app.post('/users', async (c) => {
 })
 
 app.post('/users/batch', async (c) => {
-  const [, , allUsers] = await c.var.db.batch([
-    c.var.db.insert(users).values({ email: 'bob@example.com' }),
-    c.var.db.insert(users).values({ email: 'carol@example.com' }),
-    c.var.db.select().from(users),
+  const [, , allUsers] = await c.var.database.batch([
+    c.var.database.insert(users).values({ email: 'bob@example.com' }),
+    c.var.database.insert(users).values({ email: 'carol@example.com' }),
+    c.var.database.select().from(users),
   ])
   return c.json(allUsers, 201)
 })
