@@ -40,4 +40,13 @@ app.post('/users', async (c) => {
   return c.json(user, 201)
 })
 
+app.post('/users/batch', async (c) => {
+  const [, , allUsers] = await c.var.db.batch([
+    c.var.db.insert(users).values({ email: 'bob@example.com' }),
+    c.var.db.insert(users).values({ email: 'carol@example.com' }),
+    c.var.db.select().from(users),
+  ])
+  return c.json(allUsers, 201)
+})
+
 export default app
