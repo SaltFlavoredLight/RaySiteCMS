@@ -1,9 +1,6 @@
 import { type Context } from 'hono'
 import type { AppEnv } from './service'
 
-import { isValidString } from "./isValidString"
-
-
 type assets = string | Uint8Array | null
 type AppContext = Context<AppEnv>
 

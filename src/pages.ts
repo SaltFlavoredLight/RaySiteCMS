@@ -3,7 +3,7 @@ import type { AppEnv } from './service'
 
 import { markdownToHTML } from "./markdown"
 import renderEngine from './engine'
-import { stringSwitcher } from "./isValidString"
+import { isValidString, stringSwitcher } from "./isValidString"
 
 
 const gernarteHTMLRequest = function (markdown: string, c: Context, template: string) {
@@ -38,32 +38,38 @@ const gernarteHTMLRequest = function (markdown: string, c: Context, template: st
 export const pageRequest = async (c: Context<AppEnv>) => {
     const services = c.get('services')
 
-    const cleanPath = c.req.path.replace(/^\/+/, '').replace(/\/+$/, '');
+    const cleanPath = c.req.path.replace(/^\/+|\/+$/g, '');
+
+    // prevent someone XSS the URL.
     if (cleanPath.split('/').some((part) => part === '..' || part.startsWith('..'))) {
         return c.notFound();
     }
 
-    const candidates = cleanPath
-        ? [`/site/users/pages/${cleanPath}.md`, `/site/users/pages/${cleanPath}/index.md`]
-        : ['/site/users/pages/index.md'];
+    const basePrefix = 'site/users/pages';
+    const normalizedName = cleanPath.replace(/\.md$/i, '');
+
+    const candidates = normalizedName
+        ? [`${basePrefix}/${normalizedName}.md`, `${basePrefix}/${normalizedName}/index.md`]
+        : [`${basePrefix}/index.md`];
 
     let markdownContent: string | null = null;
-    for (const path of candidates) {
-        const object = await services.r2.get(path.replace(/^\/+/, ''))
+
+    for (const key of candidates) {
+        const object = await services.r2.get(key);
         if (object) {
-            markdownContent = await object.text()
+            markdownContent = await object.text();
             break;
         }
     }
 
-    if (typeof markdownContent !== 'string') {
+    if (isValidString(markdownContent)) {
+        const pageTemplateObj = await services.r2.get('site/theme/page.html')
+        const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
+
+        return c.html(gernarteHTMLRequest(markdownContent, c, pageTemplate), 200);
+    } else {
         return c.notFound();
     }
-
-    const pageTemplateObj = await services.r2.get('site/theme/page.html')
-    const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
-
-    return c.html(gernarteHTMLRequest(markdownContent, c, pageTemplate), 200);
 };
 
 

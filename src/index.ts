@@ -31,24 +31,3 @@ app.onError((err, c) => {
 })
 
 export default app
-
-/**
- * import { Hono } from 'hono'
-import { Storage, type StorageEnv } from './storage'
-
-const app = new Hono<{ Bindings: StorageEnv }>()
-
-app.get('/asset/*', async (c) => {
-    const storage = new Storage(c.env)
-    const key = c.req.path.replace(/^\/asset\//, '')
-    const data = await storage.objects.read(key)
-
-    if (!data) {
-        return c.text('Not found', 404)
-    }
-
-    return typeof data === 'string' ? c.text(data) : c.body(data)
-})
-
-export default app
- */
