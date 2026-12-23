@@ -1,39 +1,8 @@
 import { type Context } from 'hono'
 import type { AppEnv } from './service'
+import { gernarteHTMLRequest } from './render'
+import { isValidString, stringSwitcher } from "./utils/isValidString"
 
-import { markdownToHTML } from "./markdown"
-import renderEngine from './engine'
-import { isValidString, stringSwitcher } from "./isValidString"
-
-
-const gernarteHTMLRequest = function (markdown: string, c: Context, template: string) {
-    const contentData = markdownToHTML(markdown)
-
-    const settings = {
-        logoPath: {
-            type: 'image',
-            name: 'logo.webp',
-            path: '/raysite-static/uploads/logo.webp',
-        },
-    }
-
-    // got data.
-    const data = {
-        template: template,
-        content: contentData,
-        meta: {
-            url: c.req.url,
-            relativeUrl: c.req.path.replace(/^\/+/, '').replace(/\/+$/, ''),
-            ...contentData.frontmatter
-        },
-        settings: settings
-    }
-
-    // create HTML based on data passed in.
-    const html = renderEngine(data)
-
-    return html
-}
 
 export const pageRequest = async (c: Context<AppEnv>) => {
     const services = c.get('services')
