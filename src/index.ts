@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
 import { eq } from 'drizzle-orm'
-import { users } from './drizzle/schema2'
+import { users } from './drizzle/schema/d2'
 
 const app = new Hono<{
   Bindings: Env
