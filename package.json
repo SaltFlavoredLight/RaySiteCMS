@@ -1,27 +1,32 @@
 {
-  "name": "my-app",
-  "type": "module",
-  "scripts": {
-    "dbbev": "wrangler dev",
-    "build": "wrangler deploy --dry-run",
-    "deploy": "wrangler deploy",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "wrangler d1 migrations apply raysite-cms-d2",
-    "typecheck": "wrangler types && tsc --noEmit"
-  },
-  "dependencies": {
-    "drizzle-orm": "^0.45.4",
-    "hono": "^5.0.0"
-  },
-  "devDependencies": {
-    "drizzle-kit": "^0.31.11",
-    "typescript": "^7.0.2",
-    "wrangler": "^4.176.0"
-  },
-  "allowScripts": {
-    "esbuild@0.18.20": true,
-    "esbuild@0.25.12": true,
-    "esbuild@0.28.2": true,
-    "workerd@1.20261216.1": true
-  }
+    "name": "my-app",
+    "type": "module",
+    "scripts": {
+        "dbbev": "wrangler dev",
+        "build": "wrangler deploy --dry-run",
+        "deploy": "wrangler deploy",
+        "db:generate": "drizzle-kit generate",
+        "db:migrate": "wrangler d1 migrations apply raysite-cms-d2",
+        "typecheck": "wrangler types && tsc --noEmit"
+    },
+    "dependencies": {
+        "drizzle-orm": "^0.45.4",
+        "hono": "^5.0.0"
+    },
+    "devDependencies": {
+        "drizzle-kit": "^0.31.11",
+        "typescript": "^7.0.2",
+        "wrangler": "^4.176.0"
+    },
+    "imports": {
+        "#/*": "./src/*",
+        "#src/*": "./src/*",
+        "#root/*": "./*"
+    },
+    "allowScripts": {
+        "esbuild@0.18.20": true,
+        "esbuild@0.25.12": true,
+        "esbuild@0.28.2": true,
+        "workerd@1.20261216.1": true
+    }
 }

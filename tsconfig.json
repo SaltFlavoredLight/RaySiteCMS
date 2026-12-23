@@ -1,25 +1,36 @@
 {
-  "compilerOptions": {
-    "target": "ESNext",
-    "module": "Preserve",
-    "moduleResolution": "Bundler",
-    "strict": true,
-    "noEmit": true,
-    "allowImportingTsExtensions": true,
-    "isolatedModules": true,
-    "verbatimModuleSyntax": true,
-    "skipLibCheck": true,
-    "types": [
-      "./worker-configuration.d.ts"
-    ],
-    "lib": [
-      "ESNext"
-    ],
-    "jsx": "react-jsx",
-    "jsxImportSource": "hono/jsx"
-  },
-  "include": [
-    "src",
-    "worker-configuration.d.ts"
-  ]
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "Preserve",
+        "moduleResolution": "Bundler",
+        "strict": true,
+        "noEmit": true,
+        "paths": {
+            "#/*": [
+                "./src/*"
+            ],
+            "#src/*": [
+                "./src/*"
+            ],
+            "#root/*": [
+                "./*"
+            ]
+        },
+        "allowImportingTsExtensions": true,
+        "isolatedModules": true,
+        "verbatimModuleSyntax": true,
+        "skipLibCheck": true,
+        "types": [
+            "./worker-configuration.d.ts"
+        ],
+        "lib": [
+            "ESNext"
+        ],
+        "jsx": "react-jsx",
+        "jsxImportSource": "hono/jsx"
+    },
+    "include": [
+        "src",
+        "worker-configuration.d.ts"
+    ]
 }

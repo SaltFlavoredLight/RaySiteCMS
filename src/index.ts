@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { eq } from 'drizzle-orm'
-import Drizzle2, { users } from './drizzle'
+import Drizzle2, { users } from '#/drizzle'
 
 
 const app = new Hono<{
