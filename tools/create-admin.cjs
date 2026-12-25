@@ -31,7 +31,7 @@ async function createAdmin() {
             import("better-auth/adapters/drizzle"),
             import("better-auth/plugins"),
             import("drizzle-orm/d1"),
-            import("../drizzle/schema.ts"),
+            import("../src/drizzle/schema.ts"),
         ]);
         const auth = betterAuth({
             database: drizzleAdapter(drizzle(platform.env.D1, { schema }), {
