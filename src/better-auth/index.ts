@@ -5,7 +5,7 @@ import drizzleD1 from "#/drizzle";
 // admin
 import { admin } from "better-auth/plugins";
 
-export const auth = betterAuth({
+const auth = betterAuth({
     database: drizzleAdapter(drizzleD1, {
         provider: "sqlite",
     }),
@@ -24,3 +24,6 @@ export const auth = betterAuth({
         }),
     ],
 });
+
+export { auth }
+export default auth
