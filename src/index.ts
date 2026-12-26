@@ -11,6 +11,34 @@ export default {
             return auth.handler(request);
         }
 
+        if (url.pathname === "/api/v1/profile" && request.method === "GET") {
+            const sessionData = await auth.api.getSession({
+                headers: request.headers,
+            });
+
+            if (!sessionData) {
+                return Response.json({ error: "Unauthorized" }, { status: 401 });
+            }
+
+            const { user, session } = sessionData;
+
+            return Response.json({
+                user: {
+                    id: user.id,
+                    name: user.name,
+                    email: user.email,
+                    emailVerified: user.emailVerified,
+                    image: user.image,
+                    role: user.role,
+                },
+                session: {
+                    id: session.id,
+                    expiresAt: session.expiresAt,
+                    impersonatedBy: session.impersonatedBy,
+                },
+            });
+        }
+
         if (url.pathname === "/api" && request.method === "GET") {
             return Response.json({ message: "API is working" });
         }

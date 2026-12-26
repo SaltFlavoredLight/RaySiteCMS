@@ -94,10 +94,19 @@
         // first, display login information, if not, just leave "not logged in"
         const { data: session, error } = await authClient.getSession()
         if (session) {
-            message.textContent = `Logged in as ${session.user.email}`;
-        } else {
+            // Now, if there have session, retrieve user information from the session by /api/v1/profile
+            const response = await fetch("/api/v1/profile", {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+            const profileData = await response.json();
+            if (profileData.user) {
+                message.textContent = `Logged in as ${profileData.user.email}, role: ${profileData.user.role}, session expires at: ${profileData.session.expiresAt}, impersonated by: ${profileData.session.impersonatedBy || "none"}`;
+            }        } else {
             message.textContent = "Not logged in.";
         }
+
 
 
         // you will know if the sign-in was successful or failed through the message element
