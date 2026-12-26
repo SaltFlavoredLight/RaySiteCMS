@@ -5,5 +5,6 @@ import * as schema from '#/drizzle/schema'
 
 const Drizzle2 = drizzle(env.D2, { schema })
 
+export { schema }
 export * from './schema'
 export default Drizzle2
