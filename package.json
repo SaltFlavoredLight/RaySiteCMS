@@ -2,7 +2,7 @@
     "name": "my-app",
     "type": "module",
     "scripts": {
-        "dbbev": "wrangler dev",
+        "dev": "wrangler dev --port 2237",
         "build": "wrangler deploy --dry-run",
         "deploy": "wrangler deploy",
         "db:generate": "drizzle-kit generate",
