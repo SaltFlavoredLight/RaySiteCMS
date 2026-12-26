@@ -69,6 +69,7 @@
             <button type="submit">Sign in</button>
         </form>
         <p id="login-message" role="status" aria-live="polite"></p>
+        <button id="sign-out-button" type="button">Sign out</button>
     </main>
     <script type="module">
         /**
@@ -89,6 +90,7 @@
 
         // select HTML for testing purposes
         const form = document.querySelector("#login-form");
+        const signOutButton = document.querySelector("#sign-out-button");
         const message = document.querySelector("#login-message");
 
         // first, display login information, if not, just leave "not logged in"
@@ -106,8 +108,6 @@
             }        } else {
             message.textContent = "Not logged in.";
         }
-
-
 
         // you will know if the sign-in was successful or failed through the message element
         form.addEventListener("submit", async (event) => {
@@ -133,6 +133,20 @@
 
         // use this for hooking into session changes
         // authClient.useSession.subscribe();
+
+        signOutButton.addEventListener("click", async () => {
+            message.textContent = "Signing out...";
+            try {
+                const { error } = await authClient.signOut();
+                if (error) {
+                    message.textContent = error.message || "Sign-out failed.";
+                    return;
+                }
+                message.textContent = "Signed out successfully.";
+            } catch (error) {
+                message.textContent = error instanceof Error ? error.message : "Sign-out failed.";
+            }
+        });
     </script>
 </body>
 
