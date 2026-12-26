@@ -1,2 +1,3 @@
 // export all schemas
-export * from "./d2";
+// export * from "./auth";
+export * from "./main";
