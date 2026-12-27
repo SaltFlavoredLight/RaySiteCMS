@@ -1,6 +1,6 @@
 import { type Context } from 'hono'
 import type { AppEnv } from './service'
-import { gernarteHTMLRequest } from './render'
+import gernarteHTMLRequest from './render'
 import { isValidString, stringSwitcher } from "./utils/isValidString"
 
 
@@ -35,7 +35,7 @@ export const pageRequest = async (c: Context<AppEnv>) => {
         const pageTemplateObj = await services.r2.get('site/theme/page.html')
         const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
 
-        return c.html(gernarteHTMLRequest(markdownContent, c, pageTemplate), 200);
+        return c.html(gernarteHTMLRequest(markdownContent, c, pageTemplate, 1), 200);
     } else {
         return c.notFound();
     }
@@ -64,5 +64,5 @@ export const notFoundRequest = async (c: Context<AppEnv>) => {
     const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
 
     // temp.
-    return c.html(gernarteHTMLRequest(markdown, c, pageTemplate), 404);
+    return c.html(gernarteHTMLRequest(markdown, c, pageTemplate, 1), 404);
 }
