@@ -8,25 +8,27 @@ import MarkdownItFootNotes from "markdown-it-footnote";
 import { full as MarkdownItEmojis } from "markdown-it-emoji";
 import hljs from "highlight.js";
 
+const highlight = function (str: string, lang: string): string {
+    if (lang && hljs.getLanguage(lang)) {
+        try {
+            const highlighted = hljs.highlight(str, {
+                language: lang,
+                ignoreIllegals: true,
+            }).value;
+            return `<pre><code class="hljs">${highlighted}</code></pre>`;
+        } catch {
+            // Fall back to escaped plain text if highlighting throws
+        }
+    }
+    return `<pre><code class="hljs">${md.utils.escapeHtml(str)}</code></pre>`;
+};
+
 // Setup MarkdownIt
 const md = new MarkdownIt({
     html: true,
     linkify: true,
     typographer: true,
-    highlight(str: string, lang: string): string {
-        if (lang && hljs.getLanguage(lang)) {
-            try {
-                const highlighted = hljs.highlight(str, {
-                    language: lang,
-                    ignoreIllegals: true,
-                }).value;
-                return `<pre><code class="hljs">${highlighted}</code></pre>`;
-            } catch {
-                // Fall back to escaped plain text if highlighting throws
-            }
-        }
-        return `<pre><code class="hljs">${md.utils.escapeHtml(str)}</code></pre>`;
-    },
+    highlight: highlight,
 });
 
 md.use(MarkdownItSub);
