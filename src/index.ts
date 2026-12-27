@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
-import { pageRequest, notFoundRequest } from './pages'
-import { themeHandler, assetsUploadsHandling } from './themeAssets'
+import { pageRequest, notFoundRequest } from './public/pages'
+import { themeHandler, assetsUploadsHandling } from './public/themeAssets'
 
 const app = new Hono<{ Bindings: CloudflareBindings }>()
 

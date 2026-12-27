@@ -1,6 +1,6 @@
 import { type Context } from 'hono'
-import gernarteHTMLRequest from './render'
-import { isValidString, stringSwitcher } from "./utils/isValidString"
+import gernarteHTMLRequest from '../render'
+import { isValidString, stringSwitcher } from "../utils/isValidString"
 
 export const pageRequest = async (c: Context<{ Bindings: CloudflareBindings }>) => {
 
