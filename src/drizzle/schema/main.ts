@@ -79,6 +79,50 @@ export const themes = sqliteTable("themes", {
     .default(sql`'{}'`),
   // Theme mode (currently 1 only; reserved for future expansion)
   mode: integer("mode").notNull().default(1),
-},
-  (table) => [index("idx_themes_resource_name").on(table.resourceName)]
+});
+
+// 4. ASSETS (Shared across all sites; UUID primary key; plain string tags; supports any media type)
+export const assets = sqliteTable(
+  "assets",
+  {
+    // UUID primary key
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    // Human-readable asset name or filename
+    name: text("name").notNull(),
+    // Optional public or CDN URL for delivery
+    url: text("url"),
+    // Exact MIME type for filtering (e.g., "image/webp", "video/mp4", "application/pdf")
+    mimeType: text("mime_type").notNull(),
+    // Lowercase file extension without leading dot (kept explicitly even when predictable from MIME/name)
+    extension: text("extension").notNull(),
+    // File size in bytes for filtering/sorting
+    fileSizeBytes: integer("file_size_bytes").notNull().default(0),
+    // Freeform string tags array (no separate tags table or colors needed)
+    tags: text("tags", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    // Filterable extra metadata (e.g., { "campaign": "launch", "format": "16:9", "author": "studio" })
+    metadata: text("metadata", { mode: "json" })
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql`'{}'`),
+    // better-auth user ID of who uploaded the asset
+    uploadedBy: text("uploaded_by"),
+    // Creation timestamp (Unix seconds)
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    // Last updated timestamp (Unix seconds)
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => [
+    index("idx_assets_mime_ext").on(table.mimeType, table.extension),
+    index("idx_assets_mime_type").on(table.mimeType),
+    index("idx_assets_created_at").on(table.createdAt),
+  ]
 );
