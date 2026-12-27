@@ -1,16 +1,8 @@
 import { Hono } from 'hono'
 import { pageRequest, notFoundRequest } from './pages'
 import { themeHandler, assetsUploadsHandling } from './themeAssets'
-import { Services, type AppEnv } from './service'
 
-const app = new Hono<AppEnv>()
-
-// binding storage service
-app.use('*', async (c, next) => {
-    c.set('services', new Services(c.env))
-    await next()
-})
-
+const app = new Hono<{ Bindings: CloudflareBindings }>()
 
 // system static assets
 app.get('/raysite-static/system/*', (c) => {

@@ -1,8 +1,6 @@
 import { type Context } from 'hono'
-import type { AppEnv } from './service'
 
 type assets = string | Uint8Array | null
-type AppContext = Context<AppEnv>
 
 const textContentTypes: Record<string, string> = {
     css: 'text/css; charset=utf-8',
@@ -47,17 +45,16 @@ const binaryContentTypes: Record<string, string> = {
     zip: 'application/zip',
 }
 
-const readStoredAsset = async (c: AppContext, assetPath: string): Promise<assets> => {
+const readStoredAsset = async (c: Context<{ Bindings: CloudflareBindings }>, assetPath: string): Promise<assets> => {
     const extension = assetPath.split('.').pop()?.toLowerCase() ?? ''
-    const services = c.get('services')
-    const object = await services.r2.get(assetPath.replace(/^\/+/, ''))
+    const object = await c.env.BUCKET.get(assetPath.replace(/^\/+/, ''))
     if (!object) return null
     if (textContentTypes[extension]) return object.text()
     if (binaryContentTypes[extension]) return new Uint8Array(await object.arrayBuffer())
     return null
 }
 
-export const assetsUploadsHandling = async (c: AppContext) => {
+export const assetsUploadsHandling = async (c: Context<{ Bindings: CloudflareBindings }>) => {
     const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
 
     let assetPath = `/site/users/uploads/${cleanPath}`
@@ -81,7 +78,7 @@ export const assetsUploadsHandling = async (c: AppContext) => {
     return c.notFound()
 }
 
-export const themeHandler = async (c: AppContext) => {
+export const themeHandler = async (c: Context<{ Bindings: CloudflareBindings }>) => {
     const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
 
     let assetPath = `/site/theme/static/${cleanPath}`

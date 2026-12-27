@@ -1,11 +1,8 @@
 import { type Context } from 'hono'
-import type { AppEnv } from './service'
 import gernarteHTMLRequest from './render'
 import { isValidString, stringSwitcher } from "./utils/isValidString"
 
-
-export const pageRequest = async (c: Context<AppEnv>) => {
-    const services = c.get('services')
+export const pageRequest = async (c: Context<{ Bindings: CloudflareBindings }>) => {
 
     const cleanPath = c.req.path.replace(/^\/+|\/+$/g, '');
 
@@ -24,7 +21,7 @@ export const pageRequest = async (c: Context<AppEnv>) => {
     let markdownContent: string | null = null;
 
     for (const key of candidates) {
-        const object = await services.r2.get(key);
+        const object = await c.env.BUCKET.get(key);
         if (object) {
             markdownContent = await object.text();
             break;
@@ -32,7 +29,7 @@ export const pageRequest = async (c: Context<AppEnv>) => {
     }
 
     if (isValidString(markdownContent)) {
-        const pageTemplateObj = await services.r2.get('site/theme/page.html')
+        const pageTemplateObj = await c.env.BUCKET.get('site/theme/page.html')
         const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
 
         return c.html(gernarteHTMLRequest(markdownContent, c, pageTemplate, 1), 200);
@@ -42,7 +39,7 @@ export const pageRequest = async (c: Context<AppEnv>) => {
 };
 
 
-export const notFoundRequest = async (c: Context<AppEnv>) => {
+export const notFoundRequest = async (c: Context<{ Bindings: CloudflareBindings }>) => {
     const default404Message = `
         --- \n\n
         title: Page did not exist \n\n
@@ -55,12 +52,11 @@ export const notFoundRequest = async (c: Context<AppEnv>) => {
         You can go back to [Home Page](/)
     `.replace(/^[ \t]+/gm, '').trim();
 
-    const services = c.get('services')
-    const custom404Object = await services.r2.get('site/users/pages/404.md')
+    const custom404Object = await c.env.BUCKET.get('site/users/pages/404.md')
     const custom404Message = custom404Object ? await custom404Object.text() : null
     const markdown = stringSwitcher(custom404Message, default404Message)
 
-    const pageTemplateObj = await services.r2.get('site/theme/page.html')
+    const pageTemplateObj = await c.env.BUCKET.get('site/theme/page.html')
     const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
 
     // temp.

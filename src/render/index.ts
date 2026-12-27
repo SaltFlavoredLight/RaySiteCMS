@@ -9,7 +9,7 @@ type Content = {
     frontmatter: Record<string, string>;
 };
 
-const gernarteHTMLRequest = function (resource: string, c: Context, template: string, mode: number) {
+const gernarteHTMLRequest = function (resource: string, c: Context<{ Bindings: CloudflareBindings }>, template: string, mode: number) {
 
     let content: Content = {
         html: '',
