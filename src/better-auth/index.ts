@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth/minimal";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import drizzleD1 from "#/drizzle";
 // import { hashPassword, verifyPassword } from "#/better-auth/passwordHash";
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 
 // admin
 import { admin } from "better-auth/plugins";
@@ -156,6 +156,12 @@ const auth = betterAuth({
             joins: false,
             validateSchema: true,
         },
+        // Background tasks configuration (e.g., for Cloudflare Workers)
+        /*
+        backgroundTasks: {
+			handler: (promise) => { waitUntil(promise) }
+		},
+        */
         skipTrailingSlashes: true
     },
 });
