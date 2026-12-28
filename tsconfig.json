@@ -18,6 +18,7 @@
             ]
         },
         "types": [
+            "vite/client",
             "./worker-configuration.d.ts"
         ],
         "strict": true,
@@ -27,6 +28,8 @@
     },
     "include": [
         "src/**/*",
-        "worker-configuration.d.ts"
-, "drizzle.config.ts"    ]
+        "worker-configuration.d.ts",
+        "drizzle.config.ts",
+        "vite.config.ts"
+    ]
 }

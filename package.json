@@ -17,7 +17,7 @@
     "license": "Apache-2.0",
     "author": "Rayzhi",
     "type": "module",
-    "main": "src/index.js",
+    "main": "src/index.ts",
     "scripts": {
         "start": "npm run info",
         "info": "echo Project: raysite-cms && echo Version: 0.0.1 && echo Author: Rayzhi && echo License: Apache-2.0 && echo Please run 'npm run setup' to set up the project. && echo Refer to the README.md for more information.",
@@ -26,8 +26,9 @@
         "drizzle:generate": "npx drizzle-kit generate",
         "cf:db:migrate": "npx wrangler d1 migrations apply raysite-cms-d1 --local -y",
         "setup": "npm install && npm run type && npm run auth:db:generate && npm run drizzle:generate && npm run cf:db:migrate && echo [NOTE] ALL SET! run `npm run dev` to start the development server",
-        "dev": "echo [NOTE] run `npm run setup` first before run this script && wrangler dev --config wrangler.jsonc --local --port 2237",
-        "build": "wrangler build --config wrangler.jsonc",
+        "dev": "vite --host 127.0.0.1 --port 2237",
+        "build": "vite build",
+        "preview": "vite preview",
         "auth:create:admin": "echo [NOTE] run `npm run setup` first before running this script && node ./tools/create-admin.cjs"
     },
     "imports": {
@@ -37,13 +38,16 @@
     },
     "dependencies": {
         "better-auth": "^1.7.32",
-        "drizzle-orm": "^0.45.4"
+        "drizzle-orm": "^0.45.4",
+        "hono": "^5.0.6"
     },
     "devDependencies": {
+        "@cloudflare/vite-plugin": "^1.13.0",
         "auth": "^1.7.32",
         "drizzle-kit": "^0.31.11",
         "prompts": "^2.4.2",
         "typescript": "^7.1.2",
+        "vite": "^7.2.2",
         "wrangler": "^4.176.0"
     },
     "allowScripts": {
