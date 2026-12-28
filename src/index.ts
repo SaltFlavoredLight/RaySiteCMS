@@ -1,4 +1,5 @@
-import { Hono } from 'hono'
+import { Hono, type Context, type Next } from 'hono'
+import { cors } from "hono/cors";
 
 import { env } from "cloudflare:workers"
 
@@ -11,7 +12,8 @@ import client from "#/client.html?raw";
 
 // start handler
 type HonoVariables = {
-    // nothing needed right now 😄
+    session: any
+    user: any
 }
 
 type HonoEnv = {
@@ -20,33 +22,41 @@ type HonoEnv = {
 }
 
 
-const App = new Hono<HonoEnv>({
+const app = new Hono<HonoEnv>({
         strict: false
     })
 
 // CORS
-App.use(
+app.use(
     "/**",
     cors({
-        origin: "http://localhost:3001", // your frontend
-        allowHeaders: ["Content-Type", "Authorization"],
-        allowMethods: ["POST", "GET", "OPTIONS"],
+        origin: env.FRONTEND_URL, // your frontend
         credentials: true,
     })
 );
 
-App.all('/_raysite/api/auth/**', (c) => {
+app.all('/_raysite/api/auth/**', (c) => {
     return auth.handler(c.req.raw);
 })
 
-App.get('/_raysite/api/v1/profile', async (c) => {
-    const sessionData = await auth.api.getSession(c.req.raw);
+const authMiddleware = async (c: Context<HonoEnv>, next: Next) => {
+  const session = await auth.api.getSession({
+    headers: c.req.raw.headers,
+  });
+  if (!session) {
+    return c.json({ error: "Unauthorized" }, 401);
+  }
+  c.set("user", session.user);
+  c.set("session", session.session);
+  return next();
+};
 
-    if (!sessionData) {
-        return c.json({ error: "Unauthorized" }, { status: 401 });
-    }
 
-    const { user, session } = sessionData;
+app.use('/_raysite/api/v1/**', authMiddleware);
+
+app.get('/_raysite/api/v1/profile', async (c) => {
+    const user = c.get("user");
+    const session = c.get("session");
 
     return c.json({
         user: {
@@ -65,7 +75,8 @@ App.get('/_raysite/api/v1/profile', async (c) => {
     });
 })
 
-App.get('/_raysite/api', (c) => {
+
+app.get('/_raysite/api', (c) => {
     return c.json({
         message: 'Hello from RaySite CMS!',
         status: '200 OK',
@@ -73,22 +84,26 @@ App.get('/_raysite/api', (c) => {
     })
 })
 
-App.get('/', (c) => {
+
+app.get('/', (c) => {
     return c.html(client, {
         headers: { "Content-Type": "text/html; charset=utf-8" },
     });
 });
 
-App.notFound((c) => {
+
+app.notFound((c) => {
     return c.text('404 NOT FOUND! Please check your data again!', 404)
 })
 
-App.onError((err, c) => {
+
+app.onError((err, c) => {
     console.error(`${err}`)
     return c.text('RaySite CMS Hit a Headache...... Dear Carlo, please, please help solve the problem. thanks', 500)
 })
 
-export default App
+
+export default app
 
 /**
 export default {
