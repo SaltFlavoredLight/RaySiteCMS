@@ -84,9 +84,13 @@
          */
         import { createAuthClient } from "https://cdn.jsdelivr.net/npm/better-auth@1.7.30/client/+esm";
 
+        // create the Auth Client!
         const authClient = createAuthClient({
             baseURL: window.location.origin,
+            basePath: "/_raysite/api/auth/"
         });
+
+
 
         // select HTML for testing purposes
         const form = document.querySelector("#login-form");

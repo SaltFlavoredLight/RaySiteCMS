@@ -1,17 +1,17 @@
 import auth from "#/better-auth"; // path to your auth file
 
 // import auth client.
-import client from "#/client.html";
+import client from "#/client.html" ;
 
 export default {
     async fetch(request: Request) {
         const url = new URL(request.url);
 
-        if (url.pathname.startsWith("/api/auth/")) {
+        if (url.pathname.startsWith("/_raysite/api/auth")) {
             return auth.handler(request);
         }
 
-        if (url.pathname === "/api/v1/profile" && request.method === "GET") {
+        if (url.pathname === "/_raysite/api/v1/profile" && request.method === "GET") {
             const sessionData = await auth.api.getSession({
                 headers: request.headers,
             });
@@ -39,7 +39,7 @@ export default {
             });
         }
 
-        if (url.pathname === "/api" && request.method === "GET") {
+        if (url.pathname === "/_raysite/api" && request.method === "GET") {
             return Response.json({ message: "API is working" });
         }
 
