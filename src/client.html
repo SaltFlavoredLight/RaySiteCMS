@@ -17,10 +17,12 @@
             background-color: #f0f0f0;
 
         }
+
         main {
             text-align: center;
 
         }
+
         form {
             display: flex;
             flex-direction: column;
@@ -36,16 +38,19 @@
 
             transform: scale(1);
         }
+
         label {
             display: flex;
             flex-direction: column;
             text-align: left;
 
         }
+
         input {
             padding: 5px;
 
         }
+
         button {
             padding: 10px;
             cursor: pointer;
@@ -109,7 +114,8 @@
             const profileData = await response.json();
             if (profileData.user) {
                 message.textContent = `Logged in as ${profileData.user.email}, role: ${profileData.user.role}, session expires at: ${profileData.session.expiresAt}, impersonated by: ${profileData.session.impersonatedBy || "none"}`;
-            }        } else {
+            }
+        } else {
             message.textContent = "Not logged in.";
         }
 
@@ -151,6 +157,39 @@
                 message.textContent = error instanceof Error ? error.message : "Sign-out failed.";
             }
         });
+    </script>
+    <script>
+        /*
+        // the followings is for doc example when you want to see.
+
+        // Signin: 
+        await authClient.signIn.email({
+            email: "test@user.com",
+            password: "password1234"
+        })
+
+        // signout:
+        await authClient.signOut({
+            fetchOptions: {
+                onSuccess: () => {
+                    router.push("/_raysite/login"); // redirect to login page
+                },
+            },
+        });
+
+        // sign with SSO (remember we use github, redirect to _raysite/api/auth/......):
+        await authClient.signIn.social({
+            provider: "github",
+            callbackUrl: "/_raysite/dashboard",
+            errorCallback: "/_raysite/signin/error?problem=sign-in-failed"
+        });
+
+        // use Session, there will have adata, isPending, error, refetch.
+        const session = await authClient.getSession();
+
+        // you will see more with Plug-ins.
+        // also this is a testing page, you guessed it, it will be Vite after.
+        */
     </script>
 </body>
 
