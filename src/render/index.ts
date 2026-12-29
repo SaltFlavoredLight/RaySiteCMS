@@ -1,7 +1,7 @@
 import type { Context } from 'hono'
 import renderEngine from './engine'
-import markdownToHTML from './markdownRender'
-import htmlRender from './htmlRender'
+import markdownToHTML from './markdown'
+import htmlRender from './html'
 
 type Content = {
     html: string;

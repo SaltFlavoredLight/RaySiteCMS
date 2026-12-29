@@ -1,4 +1,6 @@
-export const renderDynamicTemplate = (template: string, data: any) => {
+// use template to replace such thing like {{raysite:theme}} to the correct place
+
+const renderDynamicTemplate = (template: string, data: any) => {
     return template.replace(/\{\{([\s\S]*?)\}\}/g, (match, pathString) => {
         const keys = pathString.split(':').map((k: string) => k.trim());
         let current = data;
@@ -27,6 +29,7 @@ export const renderDynamicTemplate = (template: string, data: any) => {
 
 const renderEngine = function(data: any) {
     return renderDynamicTemplate(data.template, data)
-};
+}
 
-export default renderEngine;
+export { renderDynamicTemplate }
+export default renderEngine

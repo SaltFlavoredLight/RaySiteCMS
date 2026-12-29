@@ -1,3 +1,5 @@
+// I get an HTML renderer - replace those RaySIte HTML to template.
+
 export interface ParsedRaysite {
   html: string;
   style: string;

@@ -1,3 +1,5 @@
+// Markdown it enter
+
 // MarkdownIt setup with plugins and syntax highlighting
 
 import MarkdownIt from "markdown-it";
@@ -36,9 +38,6 @@ md.use(MarkdownItSup);
 md.use(MarkdownItContainer, "info");
 md.use(MarkdownItFootNotes);
 md.use(MarkdownItEmojis); // or { light as MarkdownItEmojis } / { bare as MarkdownItEmojis }
-
-// Warm up parser
-md.render("# markdown-it rulezz!");
 
 export default md;
 
