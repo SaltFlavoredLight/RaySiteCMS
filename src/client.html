@@ -187,6 +187,40 @@
         // use Session, there will have adata, isPending, error, refetch.
         const session = await authClient.getSession();
 
+        // list sessions:
+        const sessions = await authClient.listSessions()
+
+        // revoke sessions:
+        await authClient.revokeSession({
+            token: "session-token"
+        })
+
+        // revoke other or all sessions
+        await authClient.revokeOtherSessions()
+        await authClient.revokeSessions()
+        
+        // update session. only addtional were allowed!
+        await authClient.updateSession({
+            theme: "dark",
+            language: "en",
+        })
+
+        // server side:
+        await auth.api.updateSession({
+            body: {
+                theme: "dark",
+            },
+            headers: await headers() // headers containing the user's session token
+        })
+
+        // when change password, revoke all other session
+        await authClient.changePassword({
+            newPassword: newPassword,
+            currentPassword: currentPassword,
+            revokeOtherSessions: true,
+        })
+
+
         // you will see more with Plug-ins.
         // also this is a testing page, you guessed it, it will be Vite after.
         */
