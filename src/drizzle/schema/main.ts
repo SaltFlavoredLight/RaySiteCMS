@@ -1,7 +1,34 @@
 import { sql } from "drizzle-orm";
-import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
-// import * from "./auth"; // stand by......
+import {
+    sqliteTable,
+    text,
+    integer,
+    real,
+    index,
+    uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+// import * from "./auth"; // stand by...... Auth is disabled right now; wire up user relations only after the merge happens
 
+// Supported field types for user-defined custom collections (e.g., House Product, Events, etc.)
+export type CollectionFieldType =
+    | "text"
+    | "number"
+    | "boolean"
+    | "date"
+    | "select"
+    | "asset"
+    | "relation";
+
+// Schema definition for a single dynamic field inside a custom collection
+export interface CollectionFieldSchema {
+    key: string;
+    label: string;
+    type: CollectionFieldType;
+    required?: boolean;
+    filterable?: boolean; // Indexes scalar values into collection_item_facets on save for fast filtering
+    searchable?: boolean; // Marks field for keyword/text search
+    options?: string[]; // Allowed options when type is "select"
+}
 
 // 1. SITES
 export const sites = sqliteTable(
@@ -49,9 +76,10 @@ export const pages = sqliteTable(
         status: integer("status").notNull().default(0),
         // Scheduled or actual publish timestamp (Unix seconds)
         publishedAt: integer("published_at", { mode: "timestamp" }),
-        // better-auth user ID of who published/scheduled the page
+        // better-auth user ID of who published/scheduled the page (auth disabled until after merge)
         publishedBy: text("published_by"),
         /**
+        // Enable after auth merge so publishedBy enforces a foreign key to user.id
         publishedBy: text("published_by").references(() => user.id, {
             onDelete: "set null",
         }),
@@ -69,6 +97,12 @@ export const pages = sqliteTable(
         index("idx_pages_site_id").on(table.siteId),
         index("idx_pages_published_by").on(table.publishedBy),
         index("idx_pages_status_published_at").on(table.status, table.publishedAt),
+        // Speeds up public page lookups by site, published status, and slug
+        index("idx_pages_site_status_slug").on(
+            table.siteId,
+            table.status,
+            table.slug
+        ),
     ]
 );
 
@@ -117,9 +151,10 @@ export const assets = sqliteTable(
             .$type<Record<string, unknown>>()
             .notNull()
             .default(sql`'{}'`),
-        // better-auth user ID of who uploaded the asset
+        // better-auth user ID of who uploaded the asset (auth disabled until after merge)
         uploadedBy: text("uploaded_by"),
         /**
+        // Enable after auth merge so uploadedBy enforces a foreign key to user.id
         uploadedBy: text("uploaded_by").references(() => user.id, {
             onDelete: "set null",
         }),
@@ -138,5 +173,143 @@ export const assets = sqliteTable(
         index("idx_assets_mime_type").on(table.mimeType),
         index("idx_assets_created_at").on(table.createdAt),
         index("idx_assets_uploaded_by").on(table.uploadedBy),
+        // Speeds up filtering/ordering assets by uploader and upload time
+        index("idx_assets_uploaded_created").on(table.uploadedBy, table.createdAt),
+    ]
+);
+
+// 5A. COLLECTIONS (User-customizable content types & field schemas; slug supports template matching without hardcoding "article")
+export const collections = sqliteTable(
+    "collections",
+    {
+        // UUID primary key
+        id: text("id")
+            .primaryKey()
+            .$defaultFn(() => crypto.randomUUID()),
+        // Owning site
+        siteId: text("site_id")
+            .notNull()
+            .references(() => sites.id, { onDelete: "cascade" }),
+        // Collection slug used in routes/queries and default render template resolution (e.g., "house-product")
+        slug: text("slug").notNull(),
+        // Optional explicit render template slug; falls back to collection slug when null
+        templateSlug: text("template_slug"),
+        // Human-readable collection name
+        name: text("name").notNull(),
+        // Editable field definitions so users can customize collection fields without D1 schema migrations
+        fields: text("fields", { mode: "json" })
+            .$type<CollectionFieldSchema[]>()
+            .notNull()
+            .default(sql`'[]'`),
+        // Creation timestamp (Unix seconds)
+        createdAt: integer("created_at", { mode: "timestamp" })
+            .notNull()
+            .default(sql`(unixepoch())`),
+        // Last updated timestamp (Unix seconds)
+        updatedAt: integer("updated_at", { mode: "timestamp" })
+            .notNull()
+            .default(sql`(unixepoch())`),
+    },
+    (table) => [
+        uniqueIndex("uq_collections_site_slug").on(table.siteId, table.slug),
+        index("idx_collections_template_slug").on(table.templateSlug),
+    ]
+);
+
+// 5B. COLLECTION ITEMS (Entries with dynamic JSON payload so users can edit any field anytime)
+// status: 0 = draft, 1 = pending, 2 = schedule, 3 = published
+export const collectionItems = sqliteTable(
+    "collection_items",
+    {
+        // UUID primary key kept stable even if slug changes
+        id: text("id")
+            .primaryKey()
+            .$defaultFn(() => crypto.randomUUID()),
+        // Parent custom collection
+        collectionId: text("collection_id")
+            .notNull()
+            .references(() => collections.id, { onDelete: "cascade" }),
+        // Item slug within the collection
+        slug: text("slug").notNull(),
+        // Primary display title for admin lists and previews
+        title: text("title").notNull(),
+        // Full editable field values keyed by CollectionFieldSchema.key
+        data: text("data", { mode: "json" })
+            .$type<Record<string, unknown>>()
+            .notNull()
+            .default(sql`'{}'`),
+        // Workflow status: 0 = draft, 1 = pending, 2 = schedule, 3 = published
+        status: integer("status").notNull().default(0),
+        // Scheduled or actual publish timestamp (Unix seconds)
+        publishedAt: integer("published_at", { mode: "timestamp" }),
+        // better-auth user ID of who published/scheduled the item (auth disabled until after merge)
+        publishedBy: text("published_by"),
+        /**
+        // Enable after auth merge so publishedBy enforces a foreign key to user.id
+        publishedBy: text("published_by").references(() => user.id, {
+            onDelete: "set null",
+        }),
+         */
+        // Creation timestamp (Unix seconds)
+        createdAt: integer("created_at", { mode: "timestamp" })
+            .notNull()
+            .default(sql`(unixepoch())`),
+        // Last updated timestamp (Unix seconds)
+        updatedAt: integer("updated_at", { mode: "timestamp" })
+            .notNull()
+            .default(sql`(unixepoch())`),
+    },
+    (table) => [
+        uniqueIndex("uq_collection_items_slug").on(table.collectionId, table.slug),
+        index("idx_collection_items_status").on(table.collectionId, table.status),
+        // Speeds up read-heavy public lookups by collection, published status, and slug
+        index("idx_items_col_status_slug").on(
+            table.collectionId,
+            table.status,
+            table.slug
+        ),
+    ]
+);
+
+// 5C. COLLECTION ITEM FACETS (Extracted filterable scalar rows for fast indexed search without altering table columns)
+export const collectionItemFacets = sqliteTable(
+    "collection_item_facets",
+    {
+        // UUID primary key
+        id: text("id")
+            .primaryKey()
+            .$defaultFn(() => crypto.randomUUID()),
+        // Parent collection item
+        itemId: text("item_id")
+            .notNull()
+            .references(() => collectionItems.id, { onDelete: "cascade" }),
+        // Owning collection for scoped facet queries
+        collectionId: text("collection_id")
+            .notNull()
+            .references(() => collections.id, { onDelete: "cascade" }),
+        // Field key matching CollectionFieldSchema.key (e.g., "price", "bedrooms", "city")
+        fieldKey: text("field_key").notNull(),
+        // Normalized text/select/boolean facet value
+        valueText: text("value_text"),
+        // Numeric/date facet value for range and comparison queries
+        valueNum: real("value_num"),
+    },
+    (table) => [
+        // Speeds up numeric/date range filters within a collection and field
+        index("idx_facets_col_key_num_item").on(
+            table.collectionId,
+            table.fieldKey,
+            table.valueNum,
+            table.itemId
+        ),
+        // Speeds up text/select/boolean facet filters within a collection and field
+        index("idx_facets_col_key_text_item").on(
+            table.collectionId,
+            table.fieldKey,
+            table.valueText,
+            table.itemId
+        ),
+        // Speeds up deleting/rebuilding facets when an item is updated or removed
+        index("idx_facets_item").on(table.itemId),
     ]
 );

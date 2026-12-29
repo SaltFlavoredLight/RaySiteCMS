@@ -100,7 +100,7 @@
             </span>
           </h1>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            1. sites → 2. pages → 3. themes → 4. assets → 5A. collections &amp; 5B. collection_items · A1. user &amp; A2. session (better-auth)
+            1. sites → 2. pages → 3. themes → 4. assets → 5A. collections · 5B. collection_items · 5C. collection_item_facets · A1. user &amp; A2. session (better-auth)
           </p>
         </div>
       </div>
@@ -375,17 +375,21 @@
         title: 'pages',
         subtitle: 'Site Pages (slug PK)',
         accent: 'rose',
-        description: 'Pages belonging to a site, using slug directly as the primary key, plain string content with numeric contentMode (1–3), workflow status (0–3), and publish/audit timestamps.',
+        description: 'Pages belonging to a site, using slug directly as the primary key, plain string content with numeric contentMode (1–3), workflow status (0–3), and read-optimized indexes for published slug lookups.',
         defaultPos: { x: 420, y: 36 },
-        indexes: ['idx_pages_site_id (site_id)', 'idx_pages_status_published_at (status, published_at)'],
+        indexes: [
+          'idx_pages_site_status_slug (site_id, status, slug)',
+          'idx_pages_site_id (site_id)',
+          'idx_pages_status_published_at (status, published_at)'
+        ],
         columns: [
-          { name: 'slug', sql: 'slug', type: 'text', pk: true, notNull: true, note: 'Primary key used directly for page routing (no separate page ID).' },
-          { name: 'siteId', sql: 'site_id', type: 'text', notNull: true, indexed: true, fk: { table: 'sites', column: 'id', onDelete: 'CASCADE', style: 'cascade' }, note: 'Owning site ID referencing sites.id (ON DELETE CASCADE, indexed).' },
+          { name: 'slug', sql: 'slug', type: 'text', pk: true, notNull: true, indexed: true, note: 'Primary key used directly for page routing; paired in idx_pages_site_status_slug (site_id, status, slug) for fast published lookups.' },
+          { name: 'siteId', sql: 'site_id', type: 'text', notNull: true, indexed: true, fk: { table: 'sites', column: 'id', onDelete: 'CASCADE', style: 'cascade' }, note: 'Owning site ID referencing sites.id (ON DELETE CASCADE, leading column in read-heavy page lookups).' },
           { name: 'title', sql: 'title', type: 'text', notNull: true, note: 'Page title.' },
           { name: 'description', sql: 'description', type: 'text', nullable: true, note: 'Optional summary or meta description.' },
           { name: 'content', sql: 'content', type: 'text', notNull: true, note: 'Raw page content stored as a string.' },
           { name: 'contentMode', sql: 'content_mode', type: 'integer', notNull: true, defaultVal: '1', enumMap: '1=Markdown, 2=JSON, 3=HTML', note: 'Render mode: 1 = Markdown, 2 = JSON, 3 = HTML.' },
-          { name: 'status', sql: 'status', type: 'integer', notNull: true, defaultVal: '0', enumMap: '0=draft, 1=pending, 2=schedule, 3=published', note: 'Workflow status: 0 = draft, 1 = pending, 2 = schedule, 3 = published.' },
+          { name: 'status', sql: 'status', type: 'integer', notNull: true, defaultVal: '0', indexed: true, enumMap: '0=draft, 1=pending, 2=schedule, 3=published', note: 'Workflow status (0=draft, 1=pending, 2=schedule, 3=published); indexed with site_id and slug for published page reads.' },
           { name: 'publishedAt', sql: 'published_at', type: 'integer (timestamp)', nullable: true, note: 'Scheduled or actual publish timestamp (Unix seconds).' },
           { name: 'publishedBy', sql: 'published_by', type: 'text', nullable: true, betterAuth: true, fk: { table: 'user', column: 'id', onDelete: 'SET NULL', style: 'contrib' }, note: 'better-auth user.id of who published or scheduled the page (contribution tracking).' },
           { name: 'createdAt', sql: 'created_at', type: 'integer (timestamp)', notNull: true, defaultVal: 'unixepoch()', note: 'Creation timestamp in Unix seconds.' },
@@ -415,9 +419,14 @@
         title: 'assets',
         subtitle: 'Shared Media Library (UUID)',
         accent: 'emerald',
-        description: 'Shared across all sites using UUID PKs, freeform string tags array (no separate tags table or colors), mimeType + extension, fileSizeBytes, JSON metadata, and uploadedBy attribution.',
+        description: 'Shared across all sites using UUID PKs, freeform string tags array (no separate tags table or colors), mimeType + extension, fileSizeBytes, JSON metadata, and read-optimized indexes for contributor & recent media queries.',
         defaultPos: { x: 36, y: 740 },
-        indexes: ['idx_assets_mime_ext (mime_type, extension)', 'idx_assets_mime_type (mime_type)', 'idx_assets_created_at (created_at)'],
+        indexes: [
+          'idx_assets_uploaded_created (uploaded_by, created_at)',
+          'idx_assets_mime_ext (mime_type, extension)',
+          'idx_assets_mime_type (mime_type)',
+          'idx_assets_created_at (created_at)'
+        ],
         columns: [
           { name: 'id', sql: 'id', type: 'text', pk: true, notNull: true, defaultVal: 'crypto.randomUUID()', note: 'UUID primary key for the asset.' },
           { name: 'name', sql: 'name', type: 'text', notNull: true, note: 'Human-readable asset name or filename.' },
@@ -425,10 +434,10 @@
           { name: 'mimeType', sql: 'mime_type', type: 'text', notNull: true, indexed: true, note: 'Exact MIME type for filtering (e.g., image/webp, video/mp4, application/pdf).' },
           { name: 'extension', sql: 'extension', type: 'text', notNull: true, indexed: true, note: 'Lowercase file extension without leading dot (kept explicitly even when predictable).' },
           { name: 'fileSizeBytes', sql: 'file_size_bytes', type: 'integer', notNull: true, defaultVal: '0', note: 'File size in bytes for filtering/sorting.' },
-          { name: 'tags', sql: 'tags', type: 'text (json)', json: true, notNull: true, defaultVal: "'[]'", note: 'Freeform string tags array (string[]); no separate tags table or tag colors needed.' },
+          { name: 'tags', sql: 'tags', type: 'text (json)', json: true, notNull: true, defaultVal: "'[]'", note: 'Freeform string tags array (string[]); no separate tags table or tag colors needed. For high-volume tag filters on read-heavy endpoints, consider a normalized tag lookup or json_each query.' },
           { name: 'metadata', sql: 'metadata', type: 'text (json)', json: true, notNull: true, defaultVal: "'{}'", note: 'Filterable structured JSON metadata (e.g., campaign, format, author).' },
-          { name: 'uploadedBy', sql: 'uploaded_by', type: 'text', nullable: true, betterAuth: true, fk: { table: 'user', column: 'id', onDelete: 'SET NULL', style: 'contrib' }, note: 'better-auth user.id of uploader (contribution tracking).' },
-          { name: 'createdAt', sql: 'created_at', type: 'integer (timestamp)', notNull: true, defaultVal: 'unixepoch()', note: 'Creation timestamp in Unix seconds.' },
+          { name: 'uploadedBy', sql: 'uploaded_by', type: 'text', nullable: true, indexed: true, betterAuth: true, fk: { table: 'user', column: 'id', onDelete: 'SET NULL', style: 'contrib' }, note: 'better-auth user.id of uploader; indexed with created_at via idx_assets_uploaded_created for contributor media feeds.' },
+          { name: 'createdAt', sql: 'created_at', type: 'integer (timestamp)', notNull: true, indexed: true, defaultVal: 'unixepoch()', note: 'Creation timestamp in Unix seconds; paired in idx_assets_uploaded_created (uploaded_by, created_at).' },
           { name: 'updatedAt', sql: 'updated_at', type: 'integer (timestamp)', notNull: true, defaultVal: 'unixepoch()', note: 'Last updated timestamp in Unix seconds.' },
         ]
       },
@@ -458,20 +467,47 @@
         title: 'collection_items',
         subtitle: 'Dynamic JSON Entries',
         accent: 'indigo',
-        description: 'Individual items belonging to a custom collection, storing live-editable field values inside a JSON data record plus workflow status (0–3) and attribution.',
+        description: 'Individual items belonging to a custom collection, storing live-editable field values inside a JSON data record plus workflow status (0–3) and single-query published slug resolution.',
         defaultPos: { x: 420, y: 800 },
-        indexes: ['uq_collection_items_collection_slug (collection_id, slug)', 'idx_collection_items_collection_status (collection_id, status)', 'idx_collection_items_created_at (created_at)'],
+        indexes: [
+          'idx_items_col_status_slug (collection_id, status, slug)',
+          'uq_collection_items_collection_slug (collection_id, slug)',
+          'idx_collection_items_collection_status (collection_id, status)',
+          'idx_collection_items_created_at (created_at)'
+        ],
         columns: [
           { name: 'id', sql: 'id', type: 'text', pk: true, notNull: true, defaultVal: 'crypto.randomUUID()', note: 'UUID primary key for the collection item.' },
           { name: 'collectionId', sql: 'collection_id', type: 'text', notNull: true, indexed: true, fk: { table: 'collections', column: 'id', onDelete: 'CASCADE', style: 'cascade' }, note: 'Parent collection referencing collections.id (ON DELETE CASCADE).' },
-          { name: 'slug', sql: 'slug', type: 'text', notNull: true, note: 'Item slug unique within collectionId.' },
+          { name: 'slug', sql: 'slug', type: 'text', notNull: true, indexed: true, note: 'Item slug unique within collectionId; covered in idx_items_col_status_slug (collection_id, status, slug) for single-query published slug lookups.' },
           { name: 'title', sql: 'title', type: 'text', notNull: true, note: 'Primary display title for admin lists, search, and routing.' },
           { name: 'data', sql: 'data', type: 'text (json)', json: true, notNull: true, defaultVal: "'{}'", note: 'Dynamic JSON record keyed by field.key so users can edit content anytime without schema migrations.' },
-          { name: 'status', sql: 'status', type: 'integer', notNull: true, defaultVal: '0', enumMap: '0=draft, 1=pending, 2=schedule, 3=published', note: 'Workflow status: 0 = draft, 1 = pending, 2 = schedule, 3 = published.' },
+          { name: 'status', sql: 'status', type: 'integer', notNull: true, defaultVal: '0', indexed: true, enumMap: '0=draft, 1=pending, 2=schedule, 3=published', note: 'Workflow status: 0 = draft, 1 = pending, 2 = schedule, 3 = published; indexed with collection_id and slug for published item reads.' },
           { name: 'publishedAt', sql: 'published_at', type: 'integer (timestamp)', nullable: true, note: 'Scheduled or actual publish timestamp (Unix seconds).' },
           { name: 'publishedBy', sql: 'published_by', type: 'text', nullable: true, betterAuth: true, fk: { table: 'user', column: 'id', onDelete: 'SET NULL', style: 'contrib' }, note: 'better-auth user.id of who published or scheduled the item.' },
           { name: 'createdAt', sql: 'created_at', type: 'integer (timestamp)', notNull: true, defaultVal: 'unixepoch()', note: 'Creation timestamp in Unix seconds.' },
           { name: 'updatedAt', sql: 'updated_at', type: 'integer (timestamp)', notNull: true, defaultVal: 'unixepoch()', note: 'Last updated timestamp in Unix seconds.' },
+        ]
+      },
+      {
+        order: '5C',
+        id: 'collection_item_facets',
+        title: 'collection_item_facets',
+        subtitle: 'Indexed Facet Filters',
+        accent: 'purple',
+        description: 'Extracted scalar filter rows for dynamic collection fields (such as price, bedrooms, or city), indexed with item_id appended so read-heavy filter queries resolve matching item IDs directly via B-tree indexes.',
+        defaultPos: { x: 860, y: 800 },
+        indexes: [
+          'idx_facets_col_key_num_item (collection_id, field_key, value_num, item_id)',
+          'idx_facets_col_key_text_item (collection_id, field_key, value_text, item_id)',
+          'idx_facets_item (item_id)'
+        ],
+        columns: [
+          { name: 'id', sql: 'id', type: 'text', pk: true, notNull: true, defaultVal: 'crypto.randomUUID()', note: 'UUID primary key for the facet row.' },
+          { name: 'itemId', sql: 'item_id', type: 'text', notNull: true, indexed: true, fk: { table: 'collection_items', column: 'id', onDelete: 'CASCADE', style: 'cascade' }, note: 'Parent item ID referencing collection_items.id (ON DELETE CASCADE); included at end of facet indexes for fast item ID lookups.' },
+          { name: 'collectionId', sql: 'collection_id', type: 'text', notNull: true, indexed: true, fk: { table: 'collections', column: 'id', onDelete: 'CASCADE', style: 'cascade' }, note: 'Parent collection ID referencing collections.id (ON DELETE CASCADE); leading column for collection-scoped facet filters.' },
+          { name: 'fieldKey', sql: 'field_key', type: 'text', notNull: true, indexed: true, note: 'Dynamic field key from collections.fields (e.g., "price", "bedrooms", "city").' },
+          { name: 'valueText', sql: 'value_text', type: 'text', nullable: true, indexed: true, note: 'Normalized string/select facet value indexed with collection_id, field_key, and item_id.' },
+          { name: 'valueNum', sql: 'value_num', type: 'real', nullable: true, indexed: true, note: 'Numeric/date facet value indexed with collection_id, field_key, and item_id for range & comparison filters.' },
         ]
       },
       {
@@ -712,6 +748,7 @@ import {
   sqliteTable,
   text,
   integer,
+  real,
   index,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
@@ -769,6 +806,8 @@ export const pages = sqliteTable(
       .default(sql\`(unixepoch())\`),
   },
   (table) => [
+    // Read-heavy lookup: resolve published page by site + status + slug
+    index("idx_pages_site_status_slug").on(table.siteId, table.status, table.slug),
     index("idx_pages_site_id").on(table.siteId),
     index("idx_pages_status_published_at").on(table.status, table.publishedAt),
   ]
@@ -818,6 +857,8 @@ export const assets = sqliteTable(
       .default(sql\`(unixepoch())\`),
   },
   (table) => [
+    // Read-heavy lookup: contributor media feeds ordered by recency
+    index("idx_assets_uploaded_created").on(table.uploadedBy, table.createdAt),
     index("idx_assets_mime_ext").on(table.mimeType, table.extension),
     index("idx_assets_mime_type").on(table.mimeType),
     index("idx_assets_created_at").on(table.createdAt),
@@ -884,6 +925,12 @@ export const collectionItems = sqliteTable(
       .default(sql\`(unixepoch())\`),
   },
   (table) => [
+    // Read-heavy lookup: single-query published item resolution by collection + status + slug
+    index("idx_items_col_status_slug").on(
+      table.collectionId,
+      table.status,
+      table.slug
+    ),
     uniqueIndex("uq_collection_items_collection_slug").on(
       table.collectionId,
       table.slug
@@ -893,6 +940,40 @@ export const collectionItems = sqliteTable(
       table.status
     ),
     index("idx_collection_items_created_at").on(table.createdAt),
+  ]
+);
+
+// 5C. COLLECTION ITEM FACETS (Indexed filter rows for dynamic collection fields)
+export const collectionItemFacets = sqliteTable(
+  "collection_item_facets",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    itemId: text("item_id")
+      .notNull()
+      .references(() => collectionItems.id, { onDelete: "cascade" }),
+    collectionId: text("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    fieldKey: text("field_key").notNull(),
+    valueText: text("value_text"),
+    valueNum: real("value_num"),
+  },
+  (table) => [
+    index("idx_facets_col_key_num_item").on(
+      table.collectionId,
+      table.fieldKey,
+      table.valueNum,
+      table.itemId
+    ),
+    index("idx_facets_col_key_text_item").on(
+      table.collectionId,
+      table.fieldKey,
+      table.valueText,
+      table.itemId
+    ),
+    index("idx_facets_item").on(table.itemId),
   ]
 );
 `;
@@ -1626,5 +1707,3 @@ export const collectionItems = sqliteTable(
   </script>
 </body>
 </html>
-
-
