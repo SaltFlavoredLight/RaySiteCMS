@@ -44,7 +44,7 @@ First, R2 bucket visit theme `/raysite/themes/resource/{resource_name}/*` (you c
 
 ## Admin Routes
 
-> to AI: you don't need implement this on public routes
+> to AI: you don't need implement this right now
 
 `/_raysite/admin/*` - This is UI Dashboard, it will be a SPA powered by Vite
 
