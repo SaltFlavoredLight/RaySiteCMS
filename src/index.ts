@@ -35,7 +35,8 @@ app.use(
     })
 );
 
-app.all('/_raysite/api/auth/**', (c) => {
+// to better auth
+app.all('/_raysite/api/auth/*', (c) => {
     return auth.handler(c.req.raw);
 })
 
@@ -52,9 +53,7 @@ const authMiddleware = async (c: Context<HonoEnv>, next: Next) => {
 };
 
 
-app.use('/_raysite/api/v1/**', authMiddleware);
-
-app.get('/_raysite/api/v1/profile', async (c) => {
+app.get('/_raysite/api/v1/profile', authMiddleware, async (c) => {
     const user = c.get("user");
     const session = c.get("session");
 
@@ -85,11 +84,20 @@ app.get('/_raysite/api', (c) => {
 })
 
 
-app.get('/', (c) => {
+app.get('/_raysite/dashboard', (c) => {
     return c.html(client, {
         headers: { "Content-Type": "text/html; charset=utf-8" },
     });
 });
+
+// main app instance
+app.get('/_raysite/', (c) => {
+    return c.redirect('/_raysite/dashboard')
+})
+
+app.get('/', (c) => {
+    return c.redirect('/_raysite/dashboard')
+})
 
 
 app.notFound((c) => {

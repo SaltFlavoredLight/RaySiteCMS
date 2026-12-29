@@ -105,15 +105,15 @@
         // first, display login information, if not, just leave "not logged in"
         const { data: session, error } = await authClient.getSession()
         if (session) {
-            // Now, if there have session, retrieve user information from the session by /api/v1/profile
-            const response = await fetch("/api/v1/profile", {
+            // Now, if there have session, retrieve user information from the session by /_raysite/api/v1/profile
+            const response = await fetch("/_raysite/api/v1/profile", {
                 headers: {
                     "Content-Type": "application/json",
                 },
             });
             const profileData = await response.json();
             if (profileData.user) {
-                message.textContent = `Logged in as ${profileData.user.email}, role: ${profileData.user.role}, session expires at: ${profileData.session.expiresAt}, impersonated by: ${profileData.session.impersonatedBy || "none"}`;
+                message.textContent = `Logged in as ${profileData.user.email}. you are: ${profileData.user.name}. as: ${profileData.user.role}, session expires at: ${new Date(profileData.session.expiresAt).toLocaleDateString()}`;
             }
         } else {
             message.textContent = "Not logged in.";
