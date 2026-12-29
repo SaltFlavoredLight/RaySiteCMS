@@ -100,7 +100,7 @@
             </span>
           </h1>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            1. sites → 2. pages → 3. themes → 4. assets · A1. user &amp; A2. session (better-auth)
+            1. sites → 2. pages → 3. themes → 4. assets → 5A. collections &amp; 5B. collection_items · A1. user &amp; A2. session (better-auth)
           </p>
         </div>
       </div>
@@ -111,6 +111,9 @@
         <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
           <button id="btnViewER" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">
             ER Diagram
+          </button>
+          <button id="btnViewCollections" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            Collections Playground
           </button>
           <button id="btnViewTables" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
             Table Reference
@@ -181,7 +184,7 @@
 
     <!-- ER DIAGRAM VIEW -->
     <section id="viewER" class="flex-1 relative overflow-auto canvas-grid">
-      <div id="erCanvas" class="relative min-w-[1280px] min-h-[1080px] w-full h-full p-6">
+      <div id="erCanvas" class="relative min-w-[1440px] min-h-[1180px] w-full h-full p-6">
         <!-- SVG Layer for live FK connectors -->
         <svg id="relationsSvg" class="absolute inset-0 w-full h-full pointer-events-none z-10 overflow-visible">
           <defs>
@@ -204,6 +207,87 @@
         </svg>
         <!-- Draggable Cards Layer -->
         <div id="erCardsLayer" class="relative z-20"></div>
+      </div>
+    </section>
+
+    <!-- COLLECTIONS PLAYGROUND VIEW -->
+    <section id="viewCollections" class="hidden flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+      <div class="max-w-[1440px] mx-auto space-y-6">
+        <!-- Banner explaining zero-migration JSON editing -->
+        <div class="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-indigo-500/10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1 max-w-3xl">
+            <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">
+              <span>JetEngine-Style Dynamic Collections on D1</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-[10px]">Zero Schema Migrations for Content Edits</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              <strong class="font-mono text-amber-600 dark:text-amber-300">collections.fields</strong> defines the editable field blueprint (JSON), while each <strong class="font-mono text-indigo-600 dark:text-indigo-300">collection_items.data</strong> row stores flexible JSON values keyed by <span class="font-mono">field.key</span>. Users can edit items or evolve fields anytime without running D1 migrations for every new content type.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Sample Collection:</span>
+            <div id="collectionSwitcher" class="inline-flex p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm"></div>
+          </div>
+        </div>
+
+        <!-- Two-Column Interactive Builder + Live JSON Payload -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <!-- Left 7 cols: Field Blueprint + Item Editor -->
+          <div class="xl:col-span-7 space-y-6">
+            <!-- Field Definitions Card -->
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-bold tracking-tight flex items-center gap-2">
+                    <span>Field Blueprint</span>
+                    <span id="playgroundCollectionSlug" class="font-mono text-xs px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300"></span>
+                  </h2>
+                  <p id="playgroundCollectionDesc" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+                </div>
+                <button id="btnAddSampleField" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-colors">
+                  + Add Custom Field
+                </button>
+              </div>
+              <div id="playgroundFieldsList" class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Entry Item Editor Card -->
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-sm font-bold tracking-tight">Live Entry Editor (<span class="font-mono text-indigo-500">collection_items</span>)</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Switch entries or edit any field value to watch the JSON row update immediately</p>
+                </div>
+                <div id="entrySwitcher" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div id="entryEditorForm" class="p-5 space-y-4"></div>
+            </div>
+          </div>
+
+          <!-- Right 5 cols: Live D1 JSON Row Output -->
+          <div class="xl:col-span-5 space-y-6">
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-bold tracking-tight font-mono">collection_items Row Payload</h3>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Stored in SQLite D1 without per-collection tables</p>
+                </div>
+                <button id="btnCopyItemJson" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors">
+                  Copy JSON
+                </button>
+              </div>
+              <pre id="liveItemJsonPreview" class="p-4 text-xs font-mono leading-relaxed overflow-x-auto bg-slate-950 text-emerald-300 max-h-[440px]"></pre>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="text-sm font-bold tracking-tight font-mono">collections.fields JSON</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Schema definition stored on the parent collection</p>
+              </div>
+              <pre id="liveFieldsJsonPreview" class="p-4 text-xs font-mono leading-relaxed overflow-x-auto bg-slate-950 text-amber-300 max-h-[260px]"></pre>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -264,7 +348,7 @@
   <script>
     /**
      * RaySite CMS Drizzle D1 (SQLite) + better-auth Contribution Reference
-     * CMS order: 1. sites -> 2. pages -> 3. themes -> 4. assets
+     * CMS order: 1. sites -> 2. pages -> 3. themes -> 4. assets -> 5A. collections -> 5B. collection_items
      * Auth/Contribution: A1. user -> A2. session (A3 account & A4 verification intentionally hidden)
      */
     const SCHEMA = [
@@ -349,6 +433,48 @@
         ]
       },
       {
+        order: '5A',
+        id: 'collections',
+        title: 'collections',
+        subtitle: 'Custom Content Types (JSON Fields)',
+        accent: 'amber',
+        description: 'JetEngine-style custom collection definitions scoped to a site, storing editable field blueprints (key, label, type, options) as JSON so users can evolve schemas without per-collection D1 tables.',
+        defaultPos: { x: 420, y: 460 },
+        indexes: ['uq_collections_site_slug (site_id, slug)', 'idx_collections_site_id (site_id)'],
+        columns: [
+          { name: 'id', sql: 'id', type: 'text', pk: true, notNull: true, defaultVal: 'crypto.randomUUID()', note: 'UUID primary key for the custom collection.' },
+          { name: 'siteId', sql: 'site_id', type: 'text', notNull: true, indexed: true, fk: { table: 'sites', column: 'id', onDelete: 'CASCADE', style: 'cascade' }, note: 'Owning site ID referencing sites.id (ON DELETE CASCADE).' },
+          { name: 'slug', sql: 'slug', type: 'text', notNull: true, note: 'URL/API slug unique within siteId (e.g., "projects", "events").' },
+          { name: 'name', sql: 'name', type: 'text', notNull: true, note: 'Human-readable collection title (e.g., "Projects", "Events").' },
+          { name: 'description', sql: 'description', type: 'text', nullable: true, note: 'Optional description of how this collection is used.' },
+          { name: 'fields', sql: 'fields', type: 'text (json)', json: true, notNull: true, defaultVal: "'[]'", note: 'JSON array of field definitions (text, number, boolean, date, select, asset UUID, relation).' },
+          { name: 'createdAt', sql: 'created_at', type: 'integer (timestamp)', notNull: true, defaultVal: 'unixepoch()', note: 'Creation timestamp in Unix seconds.' },
+          { name: 'updatedAt', sql: 'updated_at', type: 'integer (timestamp)', notNull: true, defaultVal: 'unixepoch()', note: 'Last updated timestamp in Unix seconds.' },
+        ]
+      },
+      {
+        order: '5B',
+        id: 'collection_items',
+        title: 'collection_items',
+        subtitle: 'Dynamic JSON Entries',
+        accent: 'indigo',
+        description: 'Individual items belonging to a custom collection, storing live-editable field values inside a JSON data record plus workflow status (0–3) and attribution.',
+        defaultPos: { x: 420, y: 800 },
+        indexes: ['uq_collection_items_collection_slug (collection_id, slug)', 'idx_collection_items_collection_status (collection_id, status)', 'idx_collection_items_created_at (created_at)'],
+        columns: [
+          { name: 'id', sql: 'id', type: 'text', pk: true, notNull: true, defaultVal: 'crypto.randomUUID()', note: 'UUID primary key for the collection item.' },
+          { name: 'collectionId', sql: 'collection_id', type: 'text', notNull: true, indexed: true, fk: { table: 'collections', column: 'id', onDelete: 'CASCADE', style: 'cascade' }, note: 'Parent collection referencing collections.id (ON DELETE CASCADE).' },
+          { name: 'slug', sql: 'slug', type: 'text', notNull: true, note: 'Item slug unique within collectionId.' },
+          { name: 'title', sql: 'title', type: 'text', notNull: true, note: 'Primary display title for admin lists, search, and routing.' },
+          { name: 'data', sql: 'data', type: 'text (json)', json: true, notNull: true, defaultVal: "'{}'", note: 'Dynamic JSON record keyed by field.key so users can edit content anytime without schema migrations.' },
+          { name: 'status', sql: 'status', type: 'integer', notNull: true, defaultVal: '0', enumMap: '0=draft, 1=pending, 2=schedule, 3=published', note: 'Workflow status: 0 = draft, 1 = pending, 2 = schedule, 3 = published.' },
+          { name: 'publishedAt', sql: 'published_at', type: 'integer (timestamp)', nullable: true, note: 'Scheduled or actual publish timestamp (Unix seconds).' },
+          { name: 'publishedBy', sql: 'published_by', type: 'text', nullable: true, betterAuth: true, fk: { table: 'user', column: 'id', onDelete: 'SET NULL', style: 'contrib' }, note: 'better-auth user.id of who published or scheduled the item.' },
+          { name: 'createdAt', sql: 'created_at', type: 'integer (timestamp)', notNull: true, defaultVal: 'unixepoch()', note: 'Creation timestamp in Unix seconds.' },
+          { name: 'updatedAt', sql: 'updated_at', type: 'integer (timestamp)', notNull: true, defaultVal: 'unixepoch()', note: 'Last updated timestamp in Unix seconds.' },
+        ]
+      },
+      {
         order: 'A1',
         id: 'user',
         title: 'user',
@@ -356,10 +482,10 @@
         accent: 'teal',
         authTable: true,
         description: 'Trimmed better-auth user table showing only contribution-relevant fields. Omitted for clarity: emailVerified, createdAt, updatedAt. Note: source snippet uses pgTable; CMS uses D1 sqliteTable.',
-        defaultPos: { x: 820, y: 36 },
+        defaultPos: { x: 860, y: 36 },
         indexes: [],
         columns: [
-          { name: 'id', sql: 'id', type: 'text', pk: true, notNull: true, betterAuth: true, note: 'Primary key referenced by pages.publishedBy, asset_folders.createdBy, assets.uploadedBy, and session.userId.' },
+          { name: 'id', sql: 'id', type: 'text', pk: true, notNull: true, betterAuth: true, note: 'Primary key referenced by pages.publishedBy, collection_items.publishedBy, assets.uploadedBy, and session.userId.' },
           { name: 'name', sql: 'name', type: 'text', notNull: true, note: 'Display name of the contributor.' },
           { name: 'email', sql: 'email', type: 'varchar(255)', unique: true, notNull: true, note: 'Unique email address for identifying the author.' },
           { name: 'image', sql: 'image', type: 'text', nullable: true, note: 'Optional avatar/profile image URL.' },
@@ -373,7 +499,7 @@
         accent: 'slate',
         authTable: true,
         description: 'Compact better-auth session reference. Omitted as non-essential for contribution tracking: ipAddress, userAgent, createdAt, updatedAt. Note: source snippet uses pgTable; CMS uses D1 sqliteTable.',
-        defaultPos: { x: 820, y: 460 },
+        defaultPos: { x: 860, y: 460 },
         indexes: ['session_userId_idx (user_id)'],
         columns: [
           { name: 'id', sql: 'id', type: 'text', pk: true, notNull: true, betterAuth: true, note: 'Primary key for the session record.' },
@@ -481,6 +607,105 @@
     let searchQuery = '';
     let hoveredTableId = null;
 
+    // Playground sample state (editable in-browser without affecting schema reference)
+    const PLAYGROUND_DATA = {
+      projects: {
+        id: 'col-uuid-projects-01',
+        siteId: 'site-uuid-main-01',
+        slug: 'projects',
+        name: 'Projects',
+        description: 'Portfolio & client case studies with dynamic JSON specs and shared asset UUIDs.',
+        fields: [
+          { key: 'client', label: 'Client Name', type: 'text', required: true },
+          { key: 'year', label: 'Launch Year', type: 'number', required: false },
+          { key: 'featured', label: 'Featured on Home', type: 'boolean', required: false },
+          { key: 'category', label: 'Category', type: 'select', options: ['Web App', 'Design System', 'Edge API'] },
+          { key: 'coverAssetId', label: 'Cover Asset (UUID)', type: 'asset' }
+        ],
+        items: [
+          {
+            id: 'item-uuid-proj-101',
+            collectionId: 'col-uuid-projects-01',
+            slug: 'raysite-edge-studio',
+            title: 'RaySite Edge Studio',
+            status: 3,
+            publishedBy: 'usr_01',
+            data: {
+              client: 'RaySite Labs',
+              year: 2026,
+              featured: true,
+              category: 'Edge API',
+              coverAssetId: 'ast-uuid-9001-webp'
+            }
+          },
+          {
+            id: 'item-uuid-proj-102',
+            collectionId: 'col-uuid-projects-01',
+            slug: 'nordic-tokens-kit',
+            title: 'Nordic Design Tokens Kit',
+            status: 0,
+            publishedBy: 'usr_01',
+            data: {
+              client: 'Nordic Studio',
+              year: 2025,
+              featured: false,
+              category: 'Design System',
+              coverAssetId: 'ast-uuid-9002-png'
+            }
+          }
+        ]
+      },
+      events: {
+        id: 'col-uuid-events-02',
+        siteId: 'site-uuid-main-01',
+        slug: 'events',
+        name: 'Events',
+        description: 'Workshops, releases, and community meetups with flexible JSON schedule metadata.',
+        fields: [
+          { key: 'location', label: 'Venue / Link', type: 'text', required: true },
+          { key: 'capacity', label: 'Max Seats', type: 'number', required: false },
+          { key: 'onlineOnly', label: 'Online Only', type: 'boolean', required: false },
+          { key: 'track', label: 'Event Track', type: 'select', options: ['Architecture', 'Design', 'Community'] },
+          { key: 'bannerAssetId', label: 'Banner Asset (UUID)', type: 'asset' }
+        ],
+        items: [
+          {
+            id: 'item-uuid-evt-201',
+            collectionId: 'col-uuid-events-02',
+            slug: 'd1-json-deep-dive',
+            title: 'Cloudflare D1 & JSON Schemas Meetup',
+            status: 3,
+            publishedBy: 'usr_01',
+            data: {
+              location: 'https://live.raysite.example/d1',
+              capacity: 250,
+              onlineOnly: true,
+              track: 'Architecture',
+              bannerAssetId: 'ast-uuid-9003-webp'
+            }
+          },
+          {
+            id: 'item-uuid-evt-202',
+            collectionId: 'col-uuid-events-02',
+            slug: 'theme-tokens-workshop',
+            title: 'R2 Theme Tokens Workshop',
+            status: 2,
+            publishedBy: 'usr_01',
+            data: {
+              location: 'Silver Spring Studio',
+              capacity: 40,
+              onlineOnly: false,
+              track: 'Design',
+              bannerAssetId: 'ast-uuid-9004-jpg'
+            }
+          }
+        ]
+      }
+    };
+
+    let activeCollectionKey = 'projects';
+    let activeItemIndex = 0;
+
     // Exact Drizzle ORM SQLite D1 schema code for copying
     const DRIZZLE_SCHEMA_CODE = `import { sql } from "drizzle-orm";
 import {
@@ -488,6 +713,7 @@ import {
   text,
   integer,
   index,
+  uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
 // A1. USER (Minimal better-auth subset for contribution tracking; converted to SQLite D1)
@@ -595,6 +821,78 @@ export const assets = sqliteTable(
     index("idx_assets_mime_ext").on(table.mimeType, table.extension),
     index("idx_assets_mime_type").on(table.mimeType),
     index("idx_assets_created_at").on(table.createdAt),
+  ]
+);
+
+// 5A. COLLECTIONS (JetEngine-style custom content types & JSON field definitions)
+export const collections = sqliteTable(
+  "collections",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    siteId: text("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    description: text("description"),
+    fields: text("fields", { mode: "json" })
+      .$type<Array<{ key: string; label: string; type: string; required?: boolean; options?: string[] }>>()
+      .notNull()
+      .default(sql\`'[]'\`),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql\`(unixepoch())\`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql\`(unixepoch())\`),
+  },
+  (table) => [
+    uniqueIndex("uq_collections_site_slug").on(table.siteId, table.slug),
+    index("idx_collections_site_id").on(table.siteId),
+  ]
+);
+
+// 5B. COLLECTION ITEMS (Entries with dynamic JSON field values so content is editable anytime)
+// status: 0 = draft, 1 = pending, 2 = schedule, 3 = published
+export const collectionItems = sqliteTable(
+  "collection_items",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    collectionId: text("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    data: text("data", { mode: "json" })
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default(sql\`'{}'\`),
+    status: integer("status").notNull().default(0),
+    publishedAt: integer("published_at", { mode: "timestamp" }),
+    publishedBy: text("published_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql\`(unixepoch())\`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql\`(unixepoch())\`),
+  },
+  (table) => [
+    uniqueIndex("uq_collection_items_collection_slug").on(
+      table.collectionId,
+      table.slug
+    ),
+    index("idx_collection_items_collection_status").on(
+      table.collectionId,
+      table.status
+    ),
+    index("idx_collection_items_created_at").on(table.createdAt),
   ]
 );
 `;
@@ -1059,6 +1357,187 @@ export const assets = sqliteTable(
       if (currentView === 'er') requestAnimationFrame(drawRelations);
     }
 
+    // Collections Playground Renderer
+    function renderPlayground() {
+      const col = PLAYGROUND_DATA[activeCollectionKey];
+      if (!col) return;
+      if (activeItemIndex >= col.items.length) activeItemIndex = 0;
+      const item = col.items[activeItemIndex];
+
+      // Collection switcher pills
+      const switcher = document.getElementById('collectionSwitcher');
+      switcher.innerHTML = Object.entries(PLAYGROUND_DATA).map(([key, c]) => {
+        const active = key === activeCollectionKey;
+        return `<button data-col-key="${key}" class="px-3 py-1 rounded-lg text-xs font-semibold transition-all ${active ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}">${c.name}</button>`;
+      }).join('');
+      switcher.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCollectionKey = btn.dataset.colKey;
+          activeItemIndex = 0;
+          renderPlayground();
+        });
+      });
+
+      document.getElementById('playgroundCollectionSlug').textContent = `slug: "${col.slug}"`;
+      document.getElementById('playgroundCollectionDesc').textContent = col.description;
+
+      // Render field blueprint cards
+      const fieldsList = document.getElementById('playgroundFieldsList');
+      fieldsList.innerHTML = col.fields.map((f, idx) => `
+        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-mono text-xs font-bold text-slate-900 dark:text-white">${f.key}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">${f.type}</span>
+              ${f.required ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-300">required</span>` : ''}
+            </div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${f.label}</div>
+          </div>
+          <button data-remove-field="${idx}" class="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors" title="Remove field from blueprint">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      `).join('');
+
+      fieldsList.querySelectorAll('[data-remove-field]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.removeField);
+          const removedKey = col.fields[idx].key;
+          col.fields.splice(idx, 1);
+          col.items.forEach(it => { delete it.data[removedKey]; });
+          renderPlayground();
+          showToast(`Removed field "${removedKey}" (no SQL migration needed)`);
+        });
+      });
+
+      // Entry switcher
+      const entrySwitcher = document.getElementById('entrySwitcher');
+      entrySwitcher.innerHTML = col.items.map((it, idx) => {
+        const active = idx === activeItemIndex;
+        return `<button data-item-idx="${idx}" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${active ? 'border-indigo-500 bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 font-semibold' : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}">${it.title}</button>`;
+      }).join('');
+      entrySwitcher.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeItemIndex = Number(btn.dataset.itemIdx);
+          renderPlayground();
+        });
+      });
+
+      // Entry editor form
+      const form = document.getElementById('entryEditorForm');
+      if (!item) {
+        form.innerHTML = `<p class="text-xs text-slate-400">No items in this collection.</p>`;
+        return;
+      }
+
+      const statusLabels = { 0: '0 — Draft', 1: '1 — Pending', 2: '2 — Schedule', 3: '3 — Published' };
+
+      form.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">title (column)</label>
+            <input id="editItemTitle" type="text" value="${item.title.replace(/"/g, '&quot;')}" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">status (0–3)</label>
+            <select id="editItemStatus" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              ${Object.entries(statusLabels).map(([val, lbl]) => `<option value="${val}" ${Number(val) === item.status ? 'selected' : ''}>${lbl}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${col.fields.map(f => {
+            const val = item.data[f.key];
+            if (f.type === 'boolean') {
+              return `
+                <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 cursor-pointer">
+                  <span class="text-xs font-medium"><span class="font-mono text-indigo-500">${f.key}</span> <span class="text-slate-400">(${f.label})</span></span>
+                  <input type="checkbox" data-field-key="${f.key}" data-field-type="boolean" ${val ? 'checked' : ''} class="w-4 h-4 accent-indigo-500 rounded" />
+                </label>
+              `;
+            }
+            if (f.type === 'select' && Array.isArray(f.options)) {
+              return `
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1"><span class="font-mono text-indigo-500">${f.key}</span> · ${f.label}</label>
+                  <select data-field-key="${f.key}" data-field-type="select" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    ${f.options.map(opt => `<option value="${opt}" ${val === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                  </select>
+                </div>
+              `;
+            }
+            const inputType = f.type === 'number' ? 'number' : 'text';
+            const displayVal = val === undefined || val === null ? '' : String(val);
+            return `
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1"><span class="font-mono text-indigo-500">${f.key}</span> · ${f.label}</label>
+                <input type="${inputType}" data-field-key="${f.key}" data-field-type="${f.type}" value="${displayVal.replace(/"/g, '&quot;')}" class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('editItemTitle').addEventListener('input', (e) => {
+        item.title = e.target.value;
+        updateJsonPreviews(col, item);
+      });
+      document.getElementById('editItemStatus').addEventListener('change', (e) => {
+        item.status = Number(e.target.value);
+        updateJsonPreviews(col, item);
+      });
+
+      form.querySelectorAll('[data-field-key]').forEach(el => {
+        const evt = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
+        el.addEventListener(evt, () => {
+          const k = el.dataset.fieldKey;
+          const t = el.dataset.fieldType;
+          if (t === 'boolean') item.data[k] = el.checked;
+          else if (t === 'number') item.data[k] = el.value === '' ? null : Number(el.value);
+          else item.data[k] = el.value;
+          updateJsonPreviews(col, item);
+        });
+      });
+
+      updateJsonPreviews(col, item);
+    }
+
+    function updateJsonPreviews(col, item) {
+      document.getElementById('liveItemJsonPreview').textContent = JSON.stringify(item, null, 2);
+      document.getElementById('liveFieldsJsonPreview').textContent = JSON.stringify(col.fields, null, 2);
+    }
+
+    document.getElementById('btnAddSampleField').addEventListener('click', () => {
+      const col = PLAYGROUND_DATA[activeCollectionKey];
+      const idx = col.fields.length + 1;
+      const newKey = `customField_${idx}`;
+      if (col.fields.some(f => f.key === newKey)) return;
+      col.fields.push({
+        key: newKey,
+        label: `Custom Field ${idx}`,
+        type: 'text',
+        required: false
+      });
+      col.items.forEach(it => {
+        it.data[newKey] = '';
+      });
+      renderPlayground();
+      showToast(`Added "${newKey}" to JSON blueprint`);
+    });
+
+    document.getElementById('btnCopyItemJson').addEventListener('click', () => {
+      const text = document.getElementById('liveItemJsonPreview').textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('Copied collection_items JSON payload!');
+    });
+
     // Event Wiring
     document.getElementById('btnCopySchema').addEventListener('click', () => {
       const textarea = document.createElement('textarea');
@@ -1083,28 +1562,39 @@ export const assets = sqliteTable(
 
     document.getElementById('btnResetLayout').addEventListener('click', resetPositions);
 
-    document.getElementById('btnViewER').addEventListener('click', () => {
-      currentView = 'er';
-      document.getElementById('viewER').classList.remove('hidden');
-      document.getElementById('viewTables').classList.add('hidden');
-      document.getElementById('btnResetLayout').classList.remove('hidden');
-      document.getElementById('btnViewER').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm';
-      document.getElementById('btnViewTables').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
-      requestAnimationFrame(() => {
-        updateCanvasBounds();
-        drawRelations();
-      });
-    });
+    function setActiveTab(tab) {
+      currentView = tab;
+      const isER = tab === 'er';
+      const isCol = tab === 'collections';
+      const isTbl = tab === 'tables';
 
-    document.getElementById('btnViewTables').addEventListener('click', () => {
-      currentView = 'tables';
-      document.getElementById('viewER').classList.add('hidden');
-      document.getElementById('viewTables').classList.remove('hidden');
-      document.getElementById('btnResetLayout').classList.add('hidden');
-      document.getElementById('btnViewTables').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm';
-      document.getElementById('btnViewER').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
-      renderTableReference();
-    });
+      document.getElementById('viewER').classList.toggle('hidden', !isER);
+      document.getElementById('viewCollections').classList.toggle('hidden', !isCol);
+      document.getElementById('viewTables').classList.toggle('hidden', !isTbl);
+      document.getElementById('btnResetLayout').classList.toggle('hidden', !isER);
+
+      const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm';
+      const inactiveCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+
+      document.getElementById('btnViewER').className = isER ? activeCls : inactiveCls;
+      document.getElementById('btnViewCollections').className = isCol ? activeCls : inactiveCls;
+      document.getElementById('btnViewTables').className = isTbl ? activeCls : inactiveCls;
+
+      if (isER) {
+        requestAnimationFrame(() => {
+          updateCanvasBounds();
+          drawRelations();
+        });
+      } else if (isCol) {
+        renderPlayground();
+      } else if (isTbl) {
+        renderTableReference();
+      }
+    }
+
+    document.getElementById('btnViewER').addEventListener('click', () => setActiveTab('er'));
+    document.getElementById('btnViewCollections').addEventListener('click', () => setActiveTab('collections'));
+    document.getElementById('btnViewTables').addEventListener('click', () => setActiveTab('tables'));
 
     const searchInput = document.getElementById('searchInput');
     const clearSearchBtn = document.getElementById('clearSearchBtn');
@@ -1126,6 +1616,7 @@ export const assets = sqliteTable(
 
     window.addEventListener('DOMContentLoaded', () => {
       resetPositions();
+      renderPlayground();
       renderTableReference();
       setTimeout(() => {
         updateCanvasBounds();
@@ -1135,3 +1626,5 @@ export const assets = sqliteTable(
   </script>
 </body>
 </html>
+
+
