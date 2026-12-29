@@ -1,6 +1,10 @@
+import { eq } from 'drizzle-orm'
 import { type Context } from 'hono'
+import { assets, themes } from '../drizzle/schema'
+import { createDatabase, themeTemplateData } from './database'
+import { renderDynamicTemplate } from '../render/engine'
 
-type assets = string | Uint8Array | null
+type PublicContext = Context<{ Bindings: CloudflareBindings }>
 
 const textContentTypes: Record<string, string> = {
     css: 'text/css; charset=utf-8',
@@ -45,59 +49,106 @@ const binaryContentTypes: Record<string, string> = {
     zip: 'application/zip',
 }
 
-const readStoredAsset = async (c: Context<{ Bindings: CloudflareBindings }>, assetPath: string): Promise<assets> => {
-    const extension = assetPath.split('.').pop()?.toLowerCase() ?? ''
-    const object = await c.env.BUCKET.get(assetPath.replace(/^\/+/, ''))
-    if (!object) return null
-    if (textContentTypes[extension]) return object.text()
-    if (binaryContentTypes[extension]) return new Uint8Array(await object.arrayBuffer())
-    return null
+const getExtension = (path: string) => path.split('.').pop()?.toLowerCase() ?? ''
+
+const isTextContentType = (contentType: string) =>
+    contentType.startsWith('text/') ||
+    contentType === 'application/json' ||
+    contentType === 'application/javascript' ||
+    contentType.endsWith('+json') ||
+    contentType.endsWith('+xml')
+
+export const mediaHandler = async (c: PublicContext) => {
+    const rawPath = c.req.path.slice('/_raysite/medias/'.length)
+    if (!rawPath || rawPath.includes('/')) return c.notFound()
+
+    let mediaPath: string
+    try {
+        mediaPath = decodeURIComponent(rawPath)
+    } catch {
+        return c.notFound()
+    }
+    if (mediaPath.includes('/') || mediaPath.includes('\\')) return c.notFound()
+
+    const uuid = mediaPath.replace(/\.[^.]*$/, '')
+    if (!uuid) return c.notFound()
+
+    const db = createDatabase(c.env.D2)
+    const [asset] = await db.select().from(assets).where(eq(assets.id, uuid)).limit(1)
+    if (!asset) return c.notFound()
+
+    const object = await c.env.BUCKET.get(
+        `raysite/medias/content/${asset.id}.${asset.extension}`,
+    )
+    if (!object) return c.notFound()
+
+    return new Response(object.body, {
+        headers: {
+            'Content-Type': asset.mimeType,
+        },
+    })
 }
 
-export const assetsUploadsHandling = async (c: Context<{ Bindings: CloudflareBindings }>) => {
-    const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
+export const themeHandler = async (c: PublicContext) => {
+    const route = c.req.path.slice('/_raysite/themes/'.length)
+    const [idPart, ...pathParts] = route.split('/')
+    const themeId = Number(idPart)
 
-    let assetPath = `/site/users/uploads/${cleanPath}`
-    let content = await readStoredAsset(c, assetPath)
-    if (content === null) {
-        assetPath = `/site/users/uploads/${cleanPath.replace(/\/+$/, '')}/index.html`
-        content = await readStoredAsset(c, assetPath)
+    if (
+        !Number.isInteger(themeId) ||
+        pathParts.length === 0 ||
+        pathParts.some((part) => !part)
+    ) {
+        return c.notFound()
     }
-    if (content === null) return c.notFound()
 
-    const extension = assetPath.split('.').pop()?.toLowerCase() ?? ''
-
-    if (typeof content === 'string' && textContentTypes[extension]) {
-        return c.body(content, 200, { 'Content-Type': textContentTypes[extension] })
+    let decodedParts: string[]
+    try {
+        decodedParts = pathParts.map((part) => decodeURIComponent(part))
+    } catch {
+        return c.notFound()
     }
-    if (content instanceof Uint8Array && binaryContentTypes[extension]) {
-        const body = new Uint8Array(content.byteLength)
-        body.set(content)
-        return c.body(body, 200, { 'Content-Type': binaryContentTypes[extension] })
-    }
-    return c.notFound()
-}
 
-export const themeHandler = async (c: Context<{ Bindings: CloudflareBindings }>) => {
-    const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
-
-    let assetPath = `/site/theme/static/${cleanPath}`
-    let content = await readStoredAsset(c, assetPath)
-    if (content === null) {
-        assetPath = `/site/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
-        content = await readStoredAsset(c, assetPath)
+    if (decodedParts.some((part) =>
+        part === '.' ||
+        part === '..' ||
+        part.includes('/') ||
+        part.includes('\\')
+    )) {
+        return c.notFound()
     }
-    if (content === null) return c.notFound()
 
-    const extension = assetPath.split('.').pop()?.toLowerCase() ?? ''
+    const db = createDatabase(c.env.D2)
+    const [theme] = await db
+        .select()
+        .from(themes)
+        .where(eq(themes.id, themeId))
+        .limit(1)
 
-    if (typeof content === 'string' && textContentTypes[extension]) {
-        return c.body(content, 200, { 'Content-Type': textContentTypes[extension] })
+    if (!theme) return c.notFound()
+
+    const extension = getExtension(decodedParts[decodedParts.length - 1])
+    const object = await c.env.BUCKET.get(
+        `raysite/themes/resource/${theme.resourceName}/${decodedParts.join('/')}`,
+    )
+    if (!object) return c.notFound()
+
+    const contentType =
+        textContentTypes[extension] ??
+        binaryContentTypes[extension] ??
+        object.httpMetadata?.contentType ??
+        'application/octet-stream'
+
+    if (textContentTypes[extension] || isTextContentType(contentType)) {
+        const content = await object.text()
+        return c.body(renderDynamicTemplate(content, themeTemplateData(theme.config)), 200, {
+            'Content-Type': contentType,
+        })
     }
-    if (content instanceof Uint8Array && binaryContentTypes[extension]) {
-        const body = new Uint8Array(content.byteLength)
-        body.set(content)
-        return c.body(body, 200, { 'Content-Type': binaryContentTypes[extension] })
-    }
-    return c.notFound()
+
+    return new Response(object.body, {
+        headers: {
+            'Content-Type': contentType,
+        },
+    })
 }

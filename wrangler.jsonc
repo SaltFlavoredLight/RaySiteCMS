@@ -2,7 +2,7 @@
     "$schema": "./node_modules/wrangler/config-schema.json",
     "name": "my-worker",
     "main": "src/index.ts",
-    "compatibility_date": "2026-12-20",
+    "compatibility_date": "2026-12-15",
     "observability": {
         "enabled": true
     },
@@ -15,9 +15,14 @@
     "d1_databases": [
         {
             "binding": "D2",
-            "database_name": "raysite-cms-d2",
-            "database_id": "<DATABASE_ID>",
+            "database_name": "D2",
             "migrations_dir": "drizzle/d2",
+        },
+    ],
+    "r2_buckets": [
+        {
+            "binding": "BUCKET",
+            "bucket_name": "raysite-cms-r2",
         },
     ],
 }
