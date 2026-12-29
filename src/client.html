@@ -88,11 +88,21 @@
          * export const { signIn, signUp, useSession } = createAuthClient()
          */
         import { createAuthClient } from "https://cdn.jsdelivr.net/npm/better-auth@1.7.30/client/+esm";
+        import { twoFactorClient } from "https://cdn.jsdelivr.net/npm/better-auth@1.7.30/client//plugins+esm"
+
 
         // create the Auth Client!
         const authClient = createAuthClient({
             baseURL: window.location.origin,
-            basePath: "/_raysite/api/auth/"
+            basePath: "/_raysite/api/auth/",
+            plugins: [
+                twoFactorClient({
+                    onTwoFactorRedirect({ twoFactorMethods }){
+                        // twoFactorMethods is e.g. ["totp", "otp"]
+                        // Handle the 2FA verification globally
+                    },
+                })
+            ],
         });
 
 
@@ -161,6 +171,149 @@
     <script>
         /*
         // the followings is for doc example when you want to see.
+
+        // enable TOTP
+        const { data, error } = await authClient.twoFactor.enable({
+            password: "what is the password", // required, The user’s password. Required for email/password accounts.
+            method: "totp",
+        });
+
+        // server side
+        const data = await auth.api.enableTwoFactor({
+            body: {
+                password: "secure-password", // required, The user’s password. Required for email/password accounts.
+                method: "totp", // The 2FA method to enable.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // when Auth:
+        await authClient.signIn.email({
+                email: "user@example.com",
+                password: "password123",
+            },
+            {
+                async onSuccess(context) {
+                    if (context.data.twoFactorRedirect) {
+                        const methods = context.data.twoFactorMethods // e.g. ["totp", "otp"]
+                        // Show the appropriate 2FA verification UI based on available methods
+                    }
+                },
+            }
+        )
+
+        // When a 2FA-enabled user signs in via a credential endpoint, 
+        // the plugin issues a 2FA challenge instead of completing the sign-in. 
+        // As part of this, the pending session is discarded and ctx.context.newSession is reset 
+        // to null — 
+        // there is no authenticated session until the user verifies the second factor. 
+        // Server-side hooks (e.g. after hooks on the sign-in endpoints) that 
+        // read ctx.context.newSession must null-check it before accessing newSession.user, 
+        // otherwise they will throw while a 2FA challenge is in flight.
+
+
+        // it will :
+        // Returns { method: "totp", totpURI, backupCodes }. Use totpURI to display a QR code.
+
+
+        // disable it:
+        const { data, error } = await authClient.twoFactor.disable({
+            password, // The user's password (required for credential accounts)
+        });
+
+        // server side:
+        const data = await auth.api.disableTwoFactor({
+            body: {
+                password, // The user's password (required for credential accounts)
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // you can get it again:
+        const { data, error } = await authClient.twoFactor.getTotpUri({
+            password, // The user's password (required for credential accounts)
+        });
+
+        // server side:
+        const data = await auth.api.getTOTPURI({
+            body: {
+                password, // The user's password (required for credential accounts)
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // Treat the TOTP URI as a secret. I
+        // t contains the user's email and the shared secret used to generate TOTP codes. 
+        // Render the QR code locally in the browser 
+        // rather than sending the URI to a third-party QR service.
+
+
+        // verify TOTP code:
+        const { data, error } = await authClient.twoFactor.verifyTotp({
+            code: "012345", // required, The otp code to verify.
+            trustDevice: true, // If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time.
+        
+        });
+
+        // server side:
+        const data = await auth.api.verifyTotp({
+            body: {
+                code: "012345", // required, The otp code to verify.
+                trustDevice: true, // If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // backup codes:
+        const { data, error } = await authClient.twoFactor.generateBackupCodes({
+            password, // The users password (required for credential accounts).
+        });
+        if (data) {
+            // Show the backup codes to the user
+        }
+
+        // server side:
+        const data = await auth.api.generateBackupCodes({
+            body: {
+                password, // The users password (required for credential accounts).
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+        if (data) {
+            // Show the backup codes to the user
+        }
+
+        // Use backup codes:
+        const { data, error } = await authClient.twoFactor.verifyBackupCode({
+            code: "123456", // required, A backup code to verify.
+            disableSession: false, // If true, the session cookie will not be set.
+            trustDevice: true, // If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time.
+        });
+
+        // server side:
+        const data = await auth.api.verifyBackupCode({
+            body: {
+                code: "123456", // required, A backup code to verify.
+                disableSession: false, // If true, the session cookie will not be set.
+                trustDevice: true, // If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time.
+            },
+            // Pass the current request headers so Better Auth can read and set the 2FA/session cookies.
+            headers: await headers(),
+        });
+
+        // check the code again:
+        const data = await auth.api.viewBackupCodes({
+            body: {
+                userId: "user-id", // required, The ID of the user whose backup codes to return.
+            },
+        });
+
+        // 
 
         // Signin: 
         await authClient.signIn.email({

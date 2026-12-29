@@ -6,6 +6,7 @@ import { env, waitUntil } from "cloudflare:workers";
 
 // admin
 import { admin } from "better-auth/plugins";
+import { twoFactor } from "better-auth/plugins"
 
 
 // config your providers here.
@@ -18,7 +19,7 @@ const loginOptions = {
 
 
 
-const auth = betterAuth({
+export const auth = betterAuth({
     // config
     appName: "RaySite CMS",
     basePath: "/_raysite/api/auth/",
@@ -133,6 +134,7 @@ const auth = betterAuth({
         admin({
             defaultRole: "user",
         }),
+        twoFactor()
     ],
 
     // Advanced configuration can be added here if needed
@@ -166,5 +168,4 @@ const auth = betterAuth({
     },
 });
 
-export { auth }
 export default auth
