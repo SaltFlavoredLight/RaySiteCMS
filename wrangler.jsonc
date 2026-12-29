@@ -1,15 +1,23 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "raysite-cms",
-  "compatibility_date": "2026-12-12",
-  "main": "./src/index.ts",
-  // Keep local development isolated from Cloudflare resources.
-  // Create the matching remote resources and replace local IDs before deploying.
-  "r2_buckets": [
-    {
-      "binding": "BUCKET",
-      "bucket_name": "raysite-cms-r2",
-      "remote": false
-    }
-  ]
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "my-worker",
+    "main": "src/index.ts",
+    "compatibility_date": "2026-12-20",
+    "observability": {
+        "enabled": true
+    },
+    // Public environment variables (store sensitive secrets in .dev.vars or via `wrangler secret put`)
+    "vars": {
+        "ENVIRONMENT": "development",
+        "API_URL": "https://api.example.com"
+    },
+
+    "d1_databases": [
+        {
+            "binding": "D2",
+            "database_name": "raysite-cms-d2",
+            "database_id": "<DATABASE_ID>",
+            "migrations_dir": "drizzle/d2",
+        },
+    ],
 }
