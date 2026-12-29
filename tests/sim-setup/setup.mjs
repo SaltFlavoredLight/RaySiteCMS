@@ -2,11 +2,11 @@ import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+const appOrigin = process.env.RAYSITE_SAMPLE_ORIGIN ?? 'http://localhost:2237'
 const apiRoot = (
     process.env.RAYSITE_EXPLORER_API ??
-    'http://127.0.0.1:2237/cdn-cgi/local/explorer/api'
+    `${appOrigin}/cdn-cgi/local/explorer/api`
 ).replace(/\/+$/, '')
-const appOrigin = process.env.RAYSITE_SAMPLE_ORIGIN ?? 'http://127.0.0.1:2237'
 const databaseName = 'D2'
 const bucketName = 'raysite-cms-r2'
 const siteId = 'c0ffee00-0000-4000-8000-000000000001'
@@ -91,7 +91,7 @@ const assertNoOwnershipConflicts = async (databaseId) => {
         'SELECT id, domain FROM sites WHERE id = ?1 OR domain = ?2',
         [siteId, domain],
     )
-    if (siteRows.rows.some(([id, foundDomain]) => id !== siteId || foundDomain !== domain)) {
+    if (siteRows.rows.some(([id, foundDomain]) => foundDomain === domain && id !== siteId)) {
         throw new Error(`A different site already uses the sample ID or domain ${domain}.`)
     }
 
