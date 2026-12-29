@@ -3,8 +3,8 @@ import { drizzle } from 'drizzle-orm/d1'
 import { env } from 'cloudflare:workers'
 import * as schema from '#/drizzle/schema'
 
-const Drizzle2 = drizzle(env.D2, { schema })
+const database = drizzle(env.D2, { schema })
 
 export { schema }
 export * from './schema'
-export default Drizzle2
+export default database
