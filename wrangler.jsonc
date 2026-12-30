@@ -16,7 +16,7 @@
         {
             "binding": "D2",
             "database_name": "D2",
-            "migrations_dir": "drizzle/d2",
+            "migrations_dir": "drizzle",
         },
     ],
     "r2_buckets": [

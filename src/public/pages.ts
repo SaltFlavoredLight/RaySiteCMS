@@ -79,14 +79,31 @@ export const pageRequest = async (c: PublicContext) => {
     if (!baseTemplate) return c.notFound()
 
     const content = renderContent(page.content, page.contentMode)
+    const pageData = {
+        slug: page.slug,
+        title: page.title,
+        description: page.description ?? '',
+    }
+    const metaData = {
+        url: c.req.url,
+        relativeUrl: c.req.path.replace(/^\/+/, '').replace(/\/+$/, ''),
+        ...content.frontmatter,
+        title: page.title,
+        description: page.description ?? '',
+    }
+    const themeData = themeTemplateData(theme.config)
     const templateData = {
         template: await baseTemplate.text(),
-        ...themeTemplateData(theme.config),
-        page: {
-            slug: page.slug,
-            title: page.title,
-            description: page.description ?? '',
+        ...themeData,
+        raysite: {
+            ...themeData.raysite,
+            page: pageData,
+            content: {
+                html: content.html,
+            },
+            meta: metaData,
         },
+        page: pageData,
         content: {
             ...content,
             frontmatter: {
@@ -95,13 +112,7 @@ export const pageRequest = async (c: PublicContext) => {
                 description: page.description ?? '',
             },
         },
-        meta: {
-            url: c.req.url,
-            relativeUrl: c.req.path.replace(/^\/+/, '').replace(/\/+$/, ''),
-            ...content.frontmatter,
-            title: page.title,
-            description: page.description ?? '',
-        },
+        meta: metaData,
         settings: {},
     }
 
