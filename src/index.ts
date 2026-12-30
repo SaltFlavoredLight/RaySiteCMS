@@ -1,21 +1,18 @@
 import { Hono } from 'hono'
-import { pageRequest, notFoundRequest } from './public/pages'
-import { themeHandler, assetsUploadsHandling } from './public/themeAssets'
+import { pageRequest } from './public/pages'
+import { aboutHandler } from './public/info'
+import { mediaHandler, themeHandler } from './public/themeAssets'
 
 const app = new Hono<{ Bindings: CloudflareBindings }>()
 
-// system static assets
-app.get('/raysite-static/system/*', (c) => {
-    return c.notFound() // There have no System Static Assets - and it maybe will never have system assets.
-})
-
-app.get('/raysite-static/theme/*', themeHandler)
-
-app.get('/raysite-static/uploads/*', assetsUploadsHandling)
+app.get('/_raysite', (c) => c.redirect('/_raysite/admin'))
+app.get('/_raysite/about', aboutHandler)
+app.get('/_raysite/medias/*', mediaHandler)
+app.get('/_raysite/themes/:id/*', themeHandler)
 
 app.get('/*', pageRequest)
 
-app.notFound(notFoundRequest)
+app.notFound((c) => c.text('404 Not Found', 404))
 
 app.onError((err, c) => {
     console.error(err)

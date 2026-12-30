@@ -1,64 +1,120 @@
+import { and, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import { type Context } from 'hono'
-import gernarteHTMLRequest from '../render'
-import { isValidString, stringSwitcher } from "../utils/isValidString"
+import renderEngine from '../render/engine'
+import htmlRender from '../render/html'
+import markdownToHTML from '../render/markdown'
+import { pages, sites, themes } from '../drizzle/schema'
+import { createDatabase, themeTemplateData } from './database'
 
-export const pageRequest = async (c: Context<{ Bindings: CloudflareBindings }>) => {
+type PublicContext = Context<{ Bindings: CloudflareBindings }>
 
-    const cleanPath = c.req.path.replace(/^\/+|\/+$/g, '');
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
 
-    // prevent someone XSS the URL.
-    if (cleanPath.split('/').some((part) => part === '..' || part.startsWith('..'))) {
-        return c.notFound();
-    }
-
-    const basePrefix = 'site/users/pages';
-    const normalizedName = cleanPath.replace(/\.md$/i, '');
-
-    const candidates = normalizedName
-        ? [`${basePrefix}/${normalizedName}.md`, `${basePrefix}/${normalizedName}/index.md`]
-        : [`${basePrefix}/index.md`];
-
-    let markdownContent: string | null = null;
-
-    for (const key of candidates) {
-        const object = await c.env.BUCKET.get(key);
-        if (object) {
-            markdownContent = await object.text();
-            break;
+const renderContent = (content: string, mode: number) => {
+    if (mode === 1) return markdownToHTML(content)
+    if (mode === 3) return htmlRender(content)
+    if (mode === 2) {
+        const parsed: unknown = JSON.parse(content)
+        const json = isRecord(parsed) ? parsed : { value: parsed }
+        return {
+            html: '',
+            style: '',
+            frontmatter: {},
+            json,
+            jsonText: content,
         }
     }
 
-    if (isValidString(markdownContent)) {
-        const pageTemplateObj = await c.env.BUCKET.get('site/theme/page.html')
-        const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
+    throw new Error(`Unsupported page content mode: ${mode}`)
+}
 
-        return c.html(gernarteHTMLRequest(markdownContent, c, pageTemplate, 1), 200);
-    } else {
-        return c.notFound();
+export const pageRequest = async (c: PublicContext) => {
+    const route = c.req.path.replace(/^\/+|\/+$/g, '')
+
+    if (
+        route === '_raysite' ||
+        route.startsWith('_raysite/') ||
+        route.split('/').some((part) => part === '..' || part.startsWith('..'))
+    ) {
+        return c.notFound()
     }
-};
 
+    const host = new URL(c.req.url).hostname.toLowerCase().replace(/\.$/, '')
+    const slug = route.replace(/\.md$/i, '') || 'index'
+    const db = createDatabase(c.env.D2)
 
-export const notFoundRequest = async (c: Context<{ Bindings: CloudflareBindings }>) => {
-    const default404Message = `
-        --- \n\n
-        title: Page did not exist \n\n
-        description: this page did nto exist anymore. \n\n
-        --- \n\n
-        Error 404: Page Not Found \n\n
-        \n\n
-        The page you are looking for does not exist. \n\n
-        \n\n
-        You can go back to [Home Page](/)
-    `.replace(/^[ \t]+/gm, '').trim();
+    const [site] = await db
+        .select()
+        .from(sites)
+        .where(sql`lower(${sites.domain}) = ${host}`)
+        .limit(1)
 
-    const custom404Object = await c.env.BUCKET.get('site/users/pages/404.md')
-    const custom404Message = custom404Object ? await custom404Object.text() : null
-    const markdown = stringSwitcher(custom404Message, default404Message)
+    if (!site) return c.notFound()
 
-    const pageTemplateObj = await c.env.BUCKET.get('site/theme/page.html')
-    const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
+    const [page] = await db
+        .select()
+        .from(pages)
+        .where(and(
+            eq(pages.siteId, site.id),
+            eq(pages.slug, slug),
+            eq(pages.status, 3),
+            or(isNull(pages.publishedAt), lte(pages.publishedAt, new Date())),
+        ))
+        .limit(1)
 
-    // temp.
-    return c.html(gernarteHTMLRequest(markdown, c, pageTemplate, 1), 404);
+    if (!page || site.themeId === null) return c.notFound()
+
+    const [theme] = await db
+        .select()
+        .from(themes)
+        .where(eq(themes.id, site.themeId))
+        .limit(1)
+
+    if (!theme) return c.notFound()
+
+    const baseTemplate = await c.env.BUCKET.get(
+        `raysite/themes/resource/${theme.resourceName}/base.html`,
+    )
+    if (!baseTemplate) return c.notFound()
+
+    const content = renderContent(page.content, page.contentMode)
+    const pageData = {
+        slug: page.slug,
+        title: page.title,
+        description: page.description ?? '',
+    }
+    const metaData = {
+        url: c.req.url,
+        relativeUrl: c.req.path.replace(/^\/+/, '').replace(/\/+$/, ''),
+        ...content.frontmatter,
+        title: page.title,
+        description: page.description ?? '',
+    }
+    const themeData = themeTemplateData(theme.config)
+    const templateData = {
+        template: await baseTemplate.text(),
+        ...themeData,
+        raysite: {
+            ...themeData.raysite,
+            page: pageData,
+            content: {
+                html: content.html,
+            },
+            meta: metaData,
+        },
+        page: pageData,
+        content: {
+            ...content,
+            frontmatter: {
+                ...content.frontmatter,
+                title: page.title,
+                description: page.description ?? '',
+            },
+        },
+        meta: metaData,
+        settings: {},
+    }
+
+    return c.html(renderEngine(templateData), 200)
 }
