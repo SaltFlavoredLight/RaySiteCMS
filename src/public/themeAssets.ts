@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm'
 import { type Context } from 'hono'
-import { assets, themes } from '../drizzle/schema'
-import { createDatabase, themeTemplateData } from './database'
-import { renderDynamicTemplate } from '../render/engine'
+import { assets, themes } from '#/drizzle/schema'
+import { createDatabase, themeTemplateData } from '#/public/database'
+import { renderDynamicTemplate } from '#/render/engine'
 
 type PublicContext = Context<{ Bindings: CloudflareBindings }>
 

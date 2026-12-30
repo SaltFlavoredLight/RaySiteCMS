@@ -1,13 +1,16 @@
 import { Hono } from 'hono'
-import { pageRequest } from './public/pages'
-import { aboutHandler } from './public/info'
-import { mediaHandler, themeHandler } from './public/themeAssets'
+import { pageRequest } from '#/public/pages'
+import { aboutHandler } from '#/public/info'
+import { mediaHandler, themeHandler } from '#/public/themeAssets'
 
 const app = new Hono<{ Bindings: CloudflareBindings }>()
 
 app.get('/_raysite', (c) => c.redirect('/_raysite/admin'))
+
 app.get('/_raysite/about', aboutHandler)
+
 app.get('/_raysite/medias/*', mediaHandler)
+
 app.get('/_raysite/themes/:id/*', themeHandler)
 
 app.get('/*', pageRequest)

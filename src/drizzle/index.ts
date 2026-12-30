@@ -6,5 +6,5 @@ import * as schema from '#/drizzle/schema'
 const database = drizzle(env.D2, { schema })
 
 export { schema }
-export * from './schema'
+export * from '#/drizzle/schema'
 export default database

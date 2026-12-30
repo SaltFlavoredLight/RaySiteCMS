@@ -1,6 +1,6 @@
 // use Data from Markdown It to run.
 
-import md from "./markdown";
+import md from "#/render/markdown/markdown";
 
 const markdownToHTML = function (markdownContent: string) {
     // Normalize leading indentation and trim

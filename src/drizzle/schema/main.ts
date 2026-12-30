@@ -7,7 +7,7 @@ import {
     index,
     uniqueIndex,
 } from "drizzle-orm/sqlite-core";
-// import * from "./auth"; // stand by...... Auth is disabled right now; wire up user relations only after the merge happens
+// import * from "#/drizzle/schema/auth"; // stand by...... Auth is disabled right now; wire up user relations only after the merge happens
 
 // Supported field types for user-defined custom collections (e.g., House Product, Events, etc.)
 export type CollectionFieldType =

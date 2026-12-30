@@ -1,4 +1,4 @@
 // all schemas
-// export * from "./auth";
-// export * from "./editor";
-export * from "./main";
+// export * from "#/drizzle/schema/auth";
+// export * from "#/drizzle/schema/editor";
+export * from "#/drizzle/schema/main";

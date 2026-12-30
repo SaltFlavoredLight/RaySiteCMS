@@ -1,5 +1,5 @@
 import { drizzle } from 'drizzle-orm/d1'
-import * as schema from '../drizzle/schema'
+import * as schema from '#/drizzle/schema'
 
 export const createDatabase = (binding: CloudflareBindings['D2']) =>
     drizzle(binding, { schema })
