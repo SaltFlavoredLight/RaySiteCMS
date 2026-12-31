@@ -87,8 +87,8 @@
          * also can:
          * export const { signIn, signUp, useSession } = createAuthClient()
          */
-        import { createAuthClient } from "https://cdn.jsdelivr.net/npm/better-auth@1.7.30/client/+esm";
-        import { twoFactorClient } from "https://cdn.jsdelivr.net/npm/better-auth@1.7.30/client//plugins+esm"
+        import { createAuthClient } from "https://cdn.jsdelivr.net/npm/better-auth@1.7.32/client/+esm";
+        import { adminClient, twoFactorClient } from "https://cdn.jsdelivr.net/npm/better-auth@1.7.32/client//plugins/+esm"
 
 
         // create the Auth Client!
@@ -101,7 +101,8 @@
                         // twoFactorMethods is e.g. ["totp", "otp"]
                         // Handle the 2FA verification globally
                     },
-                })
+                }),
+                adminClient()
             ],
         });
 
@@ -376,6 +377,153 @@
 
         // you will see more with Plug-ins.
         // also this is a testing page, you guessed it, it will be Vite after.
+
+
+        // if he is admin:
+        // new user.
+        const { data: newUser, error } = await authClient.admin.createUser({
+            email: "user@example.com", // required, The email of the user.
+            password: "some-secure-password", // required, The password of the user.
+            name: "James Smith", // required, The name of the user.
+            role: "user", // A string or array of strings representing the roles to apply to the new user.
+            data: { customField: "customValue" }, // Extra fields for the user. Including custom additional fields.
+        });
+
+        // server side
+        const newUser = await auth.api.createUser({
+            body: {
+                email: "user@example.com", // required, The email of the user.
+                password: "some-secure-password", // required, The password of the user.
+                name: "James Smith", // required, The name of the user.
+                role: "user", // A string or array of strings representing the roles to apply to the new user.
+                data: { customField: "customValue" }, // Extra fields for the user. Including custom additional fields.
+            },
+        });
+
+        // list user
+        const { data: users, error } = await authClient.admin.listUsers({
+            query: {
+                searchValue: "some name", // The value to search for.
+                searchField: "name", // The field to search in, defaults to email. Can be `email` or `name`.
+                searchOperator: "contains", // The operator to use for the search. Can be `contains`, `starts_with` or `ends_with`. Matches the value as written.
+                limit: 100, // The number of users to return. Defaults to 100.
+                offset: 100, // The offset to start from.
+                sortBy: "name", // The field to sort by.
+                sortDirection: "desc", // The direction to sort by.
+                filterField: "email", // The field to filter by.
+                filterValue: "hello@example.com", // The value to filter by.
+                filterOperator: "eq", // The operator to use for the filter.
+            },
+        });
+
+        // server side
+        const users = await auth.api.listUsers({
+            query: {
+                searchValue: "some name", // The value to search for.
+                searchField: "name", // The field to search in, defaults to email. Can be `email` or `name`.
+                searchOperator: "contains", // The operator to use for the search. Can be `contains`, `starts_with` or `ends_with`. Matches the value as written.
+                limit: 100, // The number of users to return. Defaults to 100.
+                offset: 100, // The offset to start from.
+                sortBy: "name", // The field to sort by.
+                sortDirection: "desc", // The direction to sort by.
+                filterField: "email", // The field to filter by.
+                filterValue: "hello@example.com", // The value to filter by.
+                filterOperator: "eq", // The operator to use for the filter.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // the response include:
+        {
+        users: User[],   // Array of returned users
+        total: number,   // Total number of users after filters and search queries
+        limit: number | undefined,   // The limit provided in the query
+        offset: number | undefined   // The offset provided in the query
+        }
+
+        // EG:
+        import { authClient } from "@/lib/auth-client";
+
+        const pageSize = 10;
+        const currentPage = 2;
+
+        const users = await authClient.admin.listUsers({
+            query: {
+                limit: pageSize,
+                offset: (currentPage - 1) * pageSize
+            }
+        });
+
+        const totalUsers = users.total;
+        const totalPages = Math.ceil(totalUsers / pageSize)
+
+        // get user
+        const { data, error } = await authClient.admin.getUser({
+            query: {
+                id: "user-id", // required, The id of the user you want to fetch.
+            },
+        });
+
+        // server side
+        const data = await auth.api.getUser({
+            query: {
+                id: "user-id", // required, The id of the user you want to fetch.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // returns this type:
+        type GetUserResponse = {
+            data: User | null;
+            error: null | {
+                message: string;
+                status: number; //HTTP status code
+                statusText: string;
+                code: string;
+            }
+        }
+
+        // set rule:
+        const { data, error } = await authClient.admin.setRole({
+            userId: "user-id", // The user id which you want to set the role for.
+            role: "admin", // required, The role to set, this can be a string or an array of strings.
+        });
+
+        // edit password:
+        const { data, error } = await authClient.admin.setUserPassword({
+            newPassword: 'new-password', // required, The new password.
+            userId: 'user-id', // required, The user id which you want to set the password for.
+        });
+
+        // setup on server side
+        const data = await auth.api.setRole({
+            body: {
+                userId: "user-id", // The user id which you want to set the role for.
+                role: "admin", // required, The role to set, this can be a string or an array of strings.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+            
+        const data = await auth.api.setUserPassword({
+            body: {
+                newPassword: 'new-password', // required, The new password.
+                userId: 'user-id', // required, The user id which you want to set the password for.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+        
+        // We don't know there have more? but update User.
+        const { data, error } = await authClient.admin.updateUser({
+            userId: "user-id", // required, The user id which you want to update.
+            data: { name: "John Doe" }, // required, The data to update.
+        });
+        
+
+        // for more, find it in https://better-auth.com/docs/plugins/admin
         */
     </script>
 </body>

@@ -20,7 +20,6 @@
     "main": "src/index.ts",
     "scripts": {
         "start": "npm run info",
-
         "info": "echo Project: raysite-cms && echo Version: 0.0.1 && echo Author: Rayzhi && echo License: Apache-2.0 && echo Please run 'npm run setup' to set up the project. && echo Refer to the README.md for more information.",
 
         "type": "wrangler types",
@@ -47,6 +46,7 @@
         "#root/*": "./*"
     },
     "dependencies": {
+        "@better-auth/passkey": "^1.7.32",
         "better-auth": "^1.7.32",
         "drizzle-orm": "^0.45.4",
         "hono": "^5.0.6"
