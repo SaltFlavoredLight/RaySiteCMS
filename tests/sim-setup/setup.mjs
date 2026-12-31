@@ -7,7 +7,7 @@ const apiRoot = (
     process.env.RAYSITE_EXPLORER_API ??
     `${appOrigin}/cdn-cgi/local/explorer/api`
 ).replace(/\/+$/, '')
-const databaseName = 'D2'
+const databaseName = 'raysite-cms-d1'
 const bucketName = 'raysite-cms-r2'
 const siteId = 'c0ffee00-0000-4000-8000-000000000001'
 const themeId = '1001'

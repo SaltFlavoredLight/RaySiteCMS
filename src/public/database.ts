@@ -2,7 +2,7 @@ import { drizzle } from 'drizzle-orm/d1'
 import * as schema from '#/drizzle/schema'
 
 // Create the D1 database instance with the RaySite schema available to Drizzle.
-export const createDatabase = (binding: CloudflareBindings['D2']) =>
+export const createDatabase = (binding: CloudflareBindings['DATABASE']) =>
     drizzle(binding, { schema })
 
 // Normalize unknown values before reading theme configuration fields.

@@ -1,10 +1,8 @@
 import { eq } from 'drizzle-orm'
-import { type Context } from 'hono'
-import { assets, themes } from '#/drizzle/schema'
+import { themes } from '#/drizzle/schema'
 import { createDatabase, themeTemplateData } from '#/public/database'
 import { renderDynamicTemplate } from '#/render/engine'
-
-type PublicContext = Context<{ Bindings: CloudflareBindings }>
+import type { AppContext } from '#/honoContextType'
 
 // MIME types for text-based assets served directly from the theme bucket.
 const textContentTypes: Record<string, string> = {
@@ -62,43 +60,8 @@ const isTextContentType = (contentType: string) =>
     contentType.endsWith('+json') ||
     contentType.endsWith('+xml')
 
-// Serve a single media asset using its UUID and stored file extension.
-export const mediaHandler = async (c: PublicContext) => {
-    // Extract a single filename from the media route.
-    const rawPath = c.req.path.slice('/_raysite/medias/'.length)
-    if (!rawPath || rawPath.includes('/')) return c.notFound()
-
-    // Decode and validate the media filename.
-    let mediaPath: string
-    try {
-        mediaPath = decodeURIComponent(rawPath)
-    } catch {
-        return c.notFound()
-    }
-    if (mediaPath.includes('/') || mediaPath.includes('\\')) return c.notFound()
-
-    const uuid = mediaPath.replace(/\.[^.]*$/, '')
-    if (!uuid) return c.notFound()
-
-    // Resolve the media record and serve its stored object.
-    const db = createDatabase(c.env.D2)
-    const [asset] = await db.select().from(assets).where(eq(assets.id, uuid)).limit(1)
-    if (!asset) return c.notFound()
-
-    const object = await c.env.BUCKET.get(
-        `raysite/medias/content/${asset.id}.${asset.extension}`,
-    )
-    if (!object) return c.notFound()
-
-    return new Response(object.body, {
-        headers: {
-            'Content-Type': asset.mimeType,
-        },
-    })
-}
-
 // Serve a theme resource after validating the theme and resource path.
-export const themeHandler = async (c: PublicContext) => {
+export const themeHandler = async (c: AppContext) => {
     // Parse the theme ID and resource path from the route.
     const route = c.req.path.slice('/_raysite/themes/'.length)
     const [idPart, ...pathParts] = route.split('/')
@@ -130,7 +93,7 @@ export const themeHandler = async (c: PublicContext) => {
     }
 
     // Resolve the theme and determine the resource's MIME type.
-    const db = createDatabase(c.env.D2)
+    const db = createDatabase(c.env.DATABASE)
     const [theme] = await db
         .select()
         .from(themes)

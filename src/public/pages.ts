@@ -47,7 +47,7 @@ export const pageRequest = async (c: PublicContext) => {
     // Derive the current host and page slug, then open the site database.
     const host = new URL(c.req.url).hostname.toLowerCase().replace(/\.$/, '')
     const slug = route.replace(/\.md$/i, '') || 'index'
-    const db = createDatabase(c.env.D2)
+    const db = createDatabase(c.env.DATABASE)
 
     // Resolve the site associated with the request host.
     const [site] = await db

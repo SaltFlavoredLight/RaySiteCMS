@@ -1,9 +1,11 @@
 import { Hono } from 'hono'
 import { pageRequest } from '#/public/pages'
 import aboutHTML from '#/public/info'
-import { mediaHandler, themeHandler } from '#/public/themeAssets'
+import { themeHandler } from '#/public/themeAssets'
+import { mediaHandler } from '#/public/medias'
+import type { AppType } from '#/honoContextType'
 
-const app = new Hono<{ Bindings: CloudflareBindings }>()
+const app = new Hono<AppType>()
 
 // redirect to Admin Page
 app.get('/_raysite', (c) => c.redirect('/_raysite/admin'))
@@ -29,7 +31,10 @@ app.notFound((c) => c.text('404 Not Found', 404))
 
 app.onError((err, c) => {
     console.error(err)
-    return c.body('500 Internal Server Error - Sorry, there have some problem on us.', 500, { 'Content-Type': 'text/plain; charset=utf-8' })
+    return c.text(
+        '500 Internal Server Error - Sorry, there have some problem on us.', 
+        500
+    )
 })
 
 export default app
