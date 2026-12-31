@@ -6,6 +6,7 @@ import { renderDynamicTemplate } from '#/render/engine'
 
 type PublicContext = Context<{ Bindings: CloudflareBindings }>
 
+// MIME types for text-based assets served directly from the theme bucket.
 const textContentTypes: Record<string, string> = {
     css: 'text/css; charset=utf-8',
     csv: 'text/csv; charset=utf-8',
@@ -20,6 +21,7 @@ const textContentTypes: Record<string, string> = {
     xml: 'application/xml; charset=utf-8',
 }
 
+// MIME types for binary assets served directly from the theme bucket.
 const binaryContentTypes: Record<string, string> = {
     aac: 'audio/aac',
     avif: 'image/avif',
@@ -49,8 +51,10 @@ const binaryContentTypes: Record<string, string> = {
     zip: 'application/zip',
 }
 
+// Read the final path segment to determine an asset's file extension.
 const getExtension = (path: string) => path.split('.').pop()?.toLowerCase() ?? ''
 
+// Detect text formats that should be rendered through the dynamic template engine.
 const isTextContentType = (contentType: string) =>
     contentType.startsWith('text/') ||
     contentType === 'application/json' ||
@@ -58,10 +62,13 @@ const isTextContentType = (contentType: string) =>
     contentType.endsWith('+json') ||
     contentType.endsWith('+xml')
 
+// Serve a single media asset using its UUID and stored file extension.
 export const mediaHandler = async (c: PublicContext) => {
+    // Extract a single filename from the media route.
     const rawPath = c.req.path.slice('/_raysite/medias/'.length)
     if (!rawPath || rawPath.includes('/')) return c.notFound()
 
+    // Decode and validate the media filename.
     let mediaPath: string
     try {
         mediaPath = decodeURIComponent(rawPath)
@@ -73,6 +80,7 @@ export const mediaHandler = async (c: PublicContext) => {
     const uuid = mediaPath.replace(/\.[^.]*$/, '')
     if (!uuid) return c.notFound()
 
+    // Resolve the media record and serve its stored object.
     const db = createDatabase(c.env.D2)
     const [asset] = await db.select().from(assets).where(eq(assets.id, uuid)).limit(1)
     if (!asset) return c.notFound()
@@ -89,7 +97,9 @@ export const mediaHandler = async (c: PublicContext) => {
     })
 }
 
+// Serve a theme resource after validating the theme and resource path.
 export const themeHandler = async (c: PublicContext) => {
+    // Parse the theme ID and resource path from the route.
     const route = c.req.path.slice('/_raysite/themes/'.length)
     const [idPart, ...pathParts] = route.split('/')
     const themeId = Number(idPart)
@@ -102,6 +112,7 @@ export const themeHandler = async (c: PublicContext) => {
         return c.notFound()
     }
 
+    // Decode every path segment without allowing traversal or separators.
     let decodedParts: string[]
     try {
         decodedParts = pathParts.map((part) => decodeURIComponent(part))
@@ -118,6 +129,7 @@ export const themeHandler = async (c: PublicContext) => {
         return c.notFound()
     }
 
+    // Resolve the theme and determine the resource's MIME type.
     const db = createDatabase(c.env.D2)
     const [theme] = await db
         .select()
@@ -139,6 +151,7 @@ export const themeHandler = async (c: PublicContext) => {
         object.httpMetadata?.contentType ??
         'application/octet-stream'
 
+    // Render text assets through the theme template engine.
     if (textContentTypes[extension] || isTextContentType(contentType)) {
         const content = await object.text()
         return c.body(renderDynamicTemplate(content, themeTemplateData(theme.config)), 200, {

@@ -1,4 +1,3 @@
-import { type Context } from 'hono'
 import licenseText from '../../license.txt?raw'
 
 const htmlEntities: Record<string, string> = {
@@ -12,8 +11,7 @@ const htmlEntities: Record<string, string> = {
 const escapeHtml = (value: string) =>
     value.replace(/[&<>"']/g, (character) => htmlEntities[character] ?? character)
 
-export const aboutHandler = (c: Context) =>
-    c.html(`<!doctype html>
+const aboutHTML = `<!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
@@ -29,4 +27,7 @@ export const aboutHandler = (c: Context) =>
     <p>Copyright (C) 2026-present Ray, All rights reserved.</p>
     <pre>${escapeHtml(licenseText)}</pre>
 </body>
-</html>`)
+</html>`
+
+export { aboutHTML }
+export default aboutHTML

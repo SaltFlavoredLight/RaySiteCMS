@@ -1,17 +1,27 @@
 import { Hono } from 'hono'
 import { pageRequest } from '#/public/pages'
-import { aboutHandler } from '#/public/info'
+import aboutHTML from '#/public/info'
 import { mediaHandler, themeHandler } from '#/public/themeAssets'
 
 const app = new Hono<{ Bindings: CloudflareBindings }>()
 
+// redirect to Admin Page
 app.get('/_raysite', (c) => c.redirect('/_raysite/admin'))
 
-app.get('/_raysite/about', aboutHandler)
+// about us
+app.get('/_raysite/about', (c) => c.html(aboutHTML))
 
+// #region public Routes
+
+
+// media
 app.get('/_raysite/medias/*', mediaHandler)
 
+// themes
 app.get('/_raysite/themes/:id/*', themeHandler)
+
+
+// #endregion
 
 app.get('/*', pageRequest)
 
