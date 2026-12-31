@@ -23,7 +23,6 @@
 
         "info": "echo Project: raysite-cms && echo Version: 0.0.1 && echo Author: Rayzhi && echo License: Apache-2.0 && echo Please run 'npm run setup' to set up the project. && echo Refer to the README.md for more information.",
 
-
         "type": "wrangler types",
         "typecheck": "npm run type && tsc --noEmit",
 
@@ -36,7 +35,9 @@
         "auth:create:admin": "echo [NOTE] run `npm run setup` first before running this script && node ./tools/create-admin.cjs",
 
         "dev": "vite --host 127.0.0.1 --port 2237",
-        "preview": "vite preview",
+        "dev:2nd": "vite --host 127.0.0.1 --port 2911",
+        "preview": "vite preview --host 127.0.0.1 --port 2239",
+        "preview:2nd": "vite preview --host 127.0.0.1 --port 2913",
         "build": "vite build",
         "deploy": "wrangler deploy"
     },
