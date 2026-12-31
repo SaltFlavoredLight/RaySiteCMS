@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { assets } from '#/drizzle/schema'
-import { createDatabase } from '#/public/database'
+import database from '#/drizzle'
 import type { AppContext } from '#/honoContextType'
 
 // Serve a single media asset using its UUID and stored file extension.
@@ -22,8 +22,12 @@ export const mediaHandler = async (c: AppContext) => {
     if (!uuid) return c.notFound()
 
     // Resolve the media record and serve its stored object.
-    const db = createDatabase(c.env.DATABASE)
-    const [asset] = await db.select().from(assets).where(eq(assets.id, uuid)).limit(1)
+    const [asset] = await database
+        .select()
+        .from(assets)
+        .where(eq(assets.id, uuid))
+        .limit(1)
+
     if (!asset) return c.notFound()
 
     const object = await c.env.BUCKET.get(

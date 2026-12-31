@@ -1,13 +1,4 @@
-import { drizzle } from 'drizzle-orm/d1'
-import * as schema from '#/drizzle/schema'
-
-// Create the D1 database instance with the RaySite schema available to Drizzle.
-export const createDatabase = (binding: CloudflareBindings['DATABASE']) =>
-    drizzle(binding, { schema })
-
-// Normalize unknown values before reading theme configuration fields.
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === 'object' && value !== null && !Array.isArray(value)
+import isRecord from '#/utils/isRecord'
 
 // Build the template data used to expose theme tokens to the render engine.
 export const themeTemplateData = (config: unknown) => {

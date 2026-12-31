@@ -1,8 +1,11 @@
 import { eq } from 'drizzle-orm'
 import { themes } from '#/drizzle/schema'
-import { createDatabase, themeTemplateData } from '#/public/database'
+import { themeTemplateData } from '#src/public/themetemplateData.ts'
+import database from '#/drizzle'
 import { renderDynamicTemplate } from '#/render/engine'
 import type { AppContext } from '#/honoContextType'
+
+// #region MIME type
 
 // MIME types for text-based assets served directly from the theme bucket.
 const textContentTypes: Record<string, string> = {
@@ -49,6 +52,8 @@ const binaryContentTypes: Record<string, string> = {
     zip: 'application/zip',
 }
 
+// #endregion
+
 // Read the final path segment to determine an asset's file extension.
 const getExtension = (path: string) => path.split('.').pop()?.toLowerCase() ?? ''
 
@@ -93,8 +98,7 @@ export const themeHandler = async (c: AppContext) => {
     }
 
     // Resolve the theme and determine the resource's MIME type.
-    const db = createDatabase(c.env.DATABASE)
-    const [theme] = await db
+    const [theme] = await database
         .select()
         .from(themes)
         .where(eq(themes.id, themeId))
