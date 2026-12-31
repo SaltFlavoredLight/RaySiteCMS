@@ -15,3 +15,10 @@ Create a production build with:
 ```sh
 npm run build
 ```
+
+Create local Better Auth accounts after setup:
+
+```sh
+npm run auth:create:user
+npm run auth:create:admin
+```

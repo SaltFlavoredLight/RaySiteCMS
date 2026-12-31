@@ -83,8 +83,8 @@ app.get('/_raysite/api', (c) => {
     })
 })
 
-
-app.get('/_raysite/dashboard', (c) => {
+// route All, this is a SPA.
+app.get('/_raysite/dashboard/*', (c) => {
     return c.html(client, {
         headers: { "Content-Type": "text/html; charset=utf-8" },
     });

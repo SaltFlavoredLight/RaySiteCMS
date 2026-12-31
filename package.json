@@ -31,7 +31,8 @@
         
         "setup": "npm install && npm run typecheck && npm run auth:db:generate && npm run drizzle:generate && npm run cf:db:migrate && echo [NOTE] ALL SET! run `npm run dev` to start the development server",
 
-        "auth:create:admin": "echo [NOTE] run `npm run setup` first before running this script && node ./tools/create-admin.cjs",
+        "auth:create:admin": "echo [NOTE] run `npm run setup` first before running this script && node ./tools/create-user.cjs admin",
+        "auth:create:user": "echo [NOTE] run `npm run setup` first before running this script && node ./tools/create-user.cjs user",
 
         "dev": "vite --host 127.0.0.1 --port 2237",
         "dev:2nd": "vite --host 127.0.0.1 --port 2911",

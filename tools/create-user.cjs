@@ -1,15 +1,21 @@
 const prompts = require("prompts");
 const { getPlatformProxy } = require("wrangler");
 
-async function createAdmin() {
+async function createUser() {
+    const role = process.argv[2] || "user";
+    if (role !== "admin" && role !== "user") {
+        throw new Error('Role must be "admin" or "user".');
+    }
+
+    const accountType = role === "admin" ? "Admin" : "User";
     let cancelled = false;
     const onCancel = () => {
         cancelled = true;
     };
     const { email, password, name } = await prompts([
-        { type: "text", name: "email", message: "Admin email" },
-        { type: "password", name: "password", message: "Admin password" },
-        { type: "text", name: "name", message: "Admin name", initial: "Admin" },
+        { type: "text", name: "email", message: `${accountType} email` },
+        { type: "password", name: "password", message: `${accountType} password` },
+        { type: "text", name: "name", message: `${accountType} name`, initial: accountType },
     ], { onCancel });
 
     if (cancelled) {
@@ -17,7 +23,7 @@ async function createAdmin() {
         return;
     }
     if (!email || !password) {
-        throw new Error("Admin email and password are required.");
+        throw new Error(`${accountType} email and password are required.`);
     }
 
     const platform = await getPlatformProxy({
@@ -31,7 +37,7 @@ async function createAdmin() {
             import("better-auth/adapters/drizzle"),
             import("better-auth/plugins"),
             import("drizzle-orm/d1"),
-            import("../src/drizzle/schema.ts"),
+            import("../src/drizzle/schema/auth.ts"),
         ]);
         const auth = betterAuth({
             database: drizzleAdapter(drizzle(platform.env.D1, { schema }), {
@@ -44,39 +50,22 @@ async function createAdmin() {
             plugins: [admin({ defaultRole: "user" })],
         });
 
-        const existingUsers = await auth.$context.then((context) =>
-            context.internalAdapter.countTotalUsers()
-        );
-        if (existingUsers > 0) {
-            const { confirm } = await prompts({
-                type: "confirm",
-                name: "confirm",
-                message: `Found ${existingUsers} existing user(s). Create an admin anyway?`,
-                initial: false,
-            }, { onCancel });
-            if (cancelled || !confirm) {
-                console.log("Create admin cancelled.");
-                if (cancelled) process.exitCode = 130;
-                return;
-            }
-        }
-
         const result = await auth.api.createUser({
             body: {
                 email,
                 password,
-                name: name || "Admin",
-                role: "admin",
+                name: name || accountType,
+                role,
                 data: { emailVerified: true },
             },
         });
-        console.log(`Admin user created: ${result.user.email}`);
+        console.log(`${accountType} user created: ${result.user.email}`);
     } finally {
         await platform.dispose();
     }
 }
 
-createAdmin().catch((error) => {
+createUser().catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
 });
