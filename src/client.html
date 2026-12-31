@@ -89,6 +89,7 @@
          */
         import { createAuthClient } from "https://cdn.jsdelivr.net/npm/better-auth@1.7.32/client/+esm";
         import { adminClient, twoFactorClient } from "https://cdn.jsdelivr.net/npm/better-auth@1.7.32/client//plugins/+esm"
+        import { passkeyClient } from "https://cdn.jsdelivr.net/npm/@better-auth/passkey@1.7.32/client/+esm"
 
 
         // create the Auth Client!
@@ -102,7 +103,8 @@
                         // Handle the 2FA verification globally
                     },
                 }),
-                adminClient()
+                adminClient(),
+                passkeyClient()
             ],
         });
 
@@ -524,6 +526,73 @@
         
 
         // for more, find it in https://better-auth.com/docs/plugins/admin
+
+
+        // register a Pass key (client only)
+        const { data, error } = await authClient.passkey.addPasskey({
+            name: "example-passkey-name", // An optional name to label the authenticator account being registered. If not provided, it will default to the user's email address or user ID
+            authenticatorAttachment: "cross-platform", // You can also specify the type of authenticator you want to register. Default behavior allows both platform and cross-platform passkeys
+            extensions, // Optional WebAuthn extensions (e.g., PRF, credProps, largeBlob)
+            returnWebAuthnResponse, // Return WebAuthn response and extension results
+            context, // Optional context for passkey-first registration flows. Forwarded to `registration.resolveUser`.
+            createSession, // Create a session after successfully registering the passkey. The response includes the session and user when enabled.
+        });
+
+        // signin
+        const { data, error } = await authClient.signIn.passkey({
+            autoFill: true, // Browser autofill, a.k.a. Conditional UI. Read more: https://simplewebauthn.dev/docs/packages/browser#browser-autofill-aka-conditional-ui
+            extensions, // Optional WebAuthn extensions (e.g., PRF, credProps, largeBlob)
+            returnWebAuthnResponse, // Return WebAuthn response and extension results
+            fetchOptions: {
+                onSuccess(context) {
+                    // Redirect to dashboard after successful authentication
+                    window.location.href = "/dashboard";
+                },
+                onError(context) {
+                    // Handle authentication errors
+                    console.error("Authentication failed:", context.error.message);
+                }
+            }
+        });
+
+        // list passkeys
+        const { data: passkeys, error } = await authClient.passkey.listUserPasskeys();
+
+        // server side
+        const passkeys = await auth.api.listPasskeys({
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        }); 
+
+        // delete
+        const { data, error } = await authClient.passkey.deletePasskey({
+            id: "some-passkey-id", // required, The ID of the passkey to delete.
+        }); 
+
+        // server side
+        const data = await auth.api.deletePasskey({
+            body: {
+                id: "some-passkey-id", // required, The ID of the passkey to delete.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // update passkey names
+        const { data, error } = await authClient.passkey.updatePasskey({
+            id: "id of passkey", // required, The ID of the passkey which you want to update.
+            name: "my-new-passkey-name", // required, The new name which the passkey will be updated to.
+        });
+
+        // server side
+        const data = await auth.api.updatePasskey({
+            body: {
+                id: "id of passkey", // required, The ID of the passkey which you want to update.
+                name: "my-new-passkey-name", // required, The new name which the passkey will be updated to.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
         */
     </script>
 </body>

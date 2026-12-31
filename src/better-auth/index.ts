@@ -7,6 +7,7 @@ import { env, waitUntil } from "cloudflare:workers";
 // admin
 import { admin } from "better-auth/plugins";
 import { twoFactor } from "better-auth/plugins"
+import { passkey } from "@better-auth/passkey"
 
 
 // config your providers here.
@@ -134,7 +135,8 @@ export const auth = betterAuth({
         admin({
             defaultRole: "user",
         }),
-        twoFactor()
+        twoFactor(),
+        passkey()
     ],
 
     // Advanced configuration can be added here if needed
