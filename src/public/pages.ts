@@ -1,64 +1,123 @@
-import { type Context } from 'hono'
-import gernarteHTMLRequest from '../render'
-import { isValidString, stringSwitcher } from "../utils/isValidString"
+import { and, eq, isNull, lte, or, sql } from 'drizzle-orm'
+import renderEngine from '#/render/engine'
+import { pages, sites, themes } from '#/drizzle'
+import database from '#/drizzle'
+import processContent from '#/render/contentProcesser'
+import type { AppContext } from '#/honoContextType'
+import { isRecord } from '#src/utils/isRecord.ts'
 
-export const pageRequest = async (c: Context<{ Bindings: CloudflareBindings }>) => {
+// Resolve and render the public page for the requested host and route.
+export const pageRequest = async (c: AppContext) => {
+    const route = c.req.path.replace(/^\/+|\/+$/g, '')
 
-    const cleanPath = c.req.path.replace(/^\/+|\/+$/g, '');
-
-    // prevent someone XSS the URL.
-    if (cleanPath.split('/').some((part) => part === '..' || part.startsWith('..'))) {
-        return c.notFound();
+    // Reject internal routes and traversal-like path segments.
+    if (
+        route === '_raysite' ||
+        route.startsWith('_raysite/') ||
+        route.split('/').some((part) => part === '..' || part.startsWith('..'))
+    ) {
+        return c.notFound()
     }
 
-    const basePrefix = 'site/users/pages';
-    const normalizedName = cleanPath.replace(/\.md$/i, '');
+    // Derive the current host and page slug, then open the site database.
+    const host = new URL(c.req.url).hostname.toLowerCase().replace(/\.$/, '')
+    const slug = route.replace(/\.md$/i, '') || 'index'
 
-    const candidates = normalizedName
-        ? [`${basePrefix}/${normalizedName}.md`, `${basePrefix}/${normalizedName}/index.md`]
-        : [`${basePrefix}/index.md`];
+    // Resolve the site associated with the request host.
+    const [site] = await database
+        .select()
+        .from(sites)
+        .where(sql`lower(${sites.domain}) = ${host}`)
+        .limit(1)
 
-    let markdownContent: string | null = null;
+    if (!site) return c.notFound()
 
-    for (const key of candidates) {
-        const object = await c.env.BUCKET.get(key);
-        if (object) {
-            markdownContent = await object.text();
-            break;
-        }
+    // Load the published page matching the route and publication time.
+    const [page] = await database
+        .select()
+        .from(pages)
+        .where(and(
+            eq(pages.siteId, site.id),
+            eq(pages.slug, slug),
+            eq(pages.status, 3),
+            or(isNull(pages.publishedAt), lte(pages.publishedAt, new Date())),
+        ))
+        .limit(1)
+
+    if (!page || site.themeId === null) return c.notFound()
+
+    // Resolve the theme configured by the site.
+    const [theme] = await database
+        .select()
+        .from(themes)
+        .where(eq(themes.id, site.themeId))
+        .limit(1)
+
+    if (!theme) return c.notFound()
+
+    // Load the theme's base template from the content bucket.
+    const baseTemplate = await c.env.BUCKET.get(
+        `raysite/themes/resource/${theme.resourceName}/base.html`,
+    )
+    if (!baseTemplate) return c.notFound()
+
+    // Convert page content and assemble the template context.
+    const content = processContent(page.content, page.contentMode)
+    const pageData = {
+        slug: page.slug,
+        title: page.title,
+        description: page.description ?? '',
+    }
+    const metaData = {
+        url: c.req.url,
+        relativeUrl: c.req.path.replace(/^\/+/, '').replace(/\/+$/, ''),
+        ...content.frontmatter,
+        title: page.title,
+        description: page.description ?? '',
     }
 
-    if (isValidString(markdownContent)) {
-        const pageTemplateObj = await c.env.BUCKET.get('site/theme/page.html')
-        const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
+    const configRecord = isRecord(theme.config) ? theme.config : {}
+    const themesConfig = isRecord(configRecord.themes) ? configRecord.themes : configRecord
 
-        return c.html(gernarteHTMLRequest(markdownContent, c, pageTemplate, 1), 200);
-    } else {
-        return c.notFound();
+    // Accept either the singular token key or the plural tokens key.
+    const tokens = isRecord(themesConfig.token)
+        ? themesConfig.token
+        : isRecord(themesConfig.tokens)
+            ? themesConfig.tokens
+            : themesConfig
+
+    const themeData = {
+        raysite: {
+            themes: {
+                token: tokens,
+            },
+        },
     }
-};
 
 
-export const notFoundRequest = async (c: Context<{ Bindings: CloudflareBindings }>) => {
-    const default404Message = `
-        --- \n\n
-        title: Page did not exist \n\n
-        description: this page did nto exist anymore. \n\n
-        --- \n\n
-        Error 404: Page Not Found \n\n
-        \n\n
-        The page you are looking for does not exist. \n\n
-        \n\n
-        You can go back to [Home Page](/)
-    `.replace(/^[ \t]+/gm, '').trim();
+    const templateData = {
+        template: await baseTemplate.text(),
+        ...themeData,
+        raysite: {
+            ...themeData.raysite,
+            page: pageData,
+            content: {
+                html: content.html,
+            },
+            meta: metaData,
+        },
+        page: pageData,
+        content: {
+            ...content,
+            frontmatter: {
+                ...content.frontmatter,
+                title: page.title,
+                description: page.description ?? '',
+            },
+        },
+        meta: metaData,
+        settings: {},
+    }
 
-    const custom404Object = await c.env.BUCKET.get('site/users/pages/404.md')
-    const custom404Message = custom404Object ? await custom404Object.text() : null
-    const markdown = stringSwitcher(custom404Message, default404Message)
-
-    const pageTemplateObj = await c.env.BUCKET.get('site/theme/page.html')
-    const pageTemplate = pageTemplateObj ? await pageTemplateObj.text() : '<div>{{content:html}}</div>'
-
-    // temp.
-    return c.html(gernarteHTMLRequest(markdown, c, pageTemplate, 1), 404);
+    return c.html(renderEngine(templateData), 200)
 }

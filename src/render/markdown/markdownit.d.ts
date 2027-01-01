@@ -1,3 +1,5 @@
+// types for markdown it.
+
 declare module "markdown-it-sub" {
   import type { PluginSimple } from "markdown-it";
   const markdownItSub: PluginSimple;

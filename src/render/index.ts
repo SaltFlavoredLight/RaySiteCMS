@@ -1,32 +1,10 @@
-import type { Context } from 'hono'
-import renderEngine from './engine'
-import markdownToHTML from './markdownRender'
-import htmlRender from './htmlRender'
+import type { AppContext } from '#/honoContextType'
+import renderEngine from '#/render/engine'
+import processContent from '#/render/contentProcesser'
 
-type Content = {
-    html: string;
-    style: string;
-    frontmatter: Record<string, string>;
-};
+const gernarteHTMLRequest = function (resource: string, c: AppContext, template: string, mode: number) {
 
-const gernarteHTMLRequest = function (resource: string, c: Context<{ Bindings: CloudflareBindings }>, template: string, mode: number) {
-
-    let content: Content = {
-        html: '',
-        style: '',
-        frontmatter: {},
-    };
-
-    // check data, 1 mean markdown, 2 mean JSON, 3 mean HTML, 4 mean markdown in JSON.
-    if (mode === 1) {
-        content = markdownToHTML(resource)
-    } else if (mode === 2) {
-        // handle JSON content - No one know how to handle it yet
-    } else if (mode === 3) {
-        content = htmlRender(resource)
-    } else if (mode === 4) {
-        // handle markdown in JSON - No one know how to handle it yet
-    }
+    const content = processContent(resource, mode)
 
     const settings = {
         logoPath: {

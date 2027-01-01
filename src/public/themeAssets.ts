@@ -1,103 +1,94 @@
-import { type Context } from 'hono'
+import type { AppContext } from '#/honoContextType'
+import { eq } from 'drizzle-orm'
+import { themes } from '#/drizzle/schema'
+import database from '#/drizzle'
+import { renderDynamicTemplate } from '#/render/engine'
+import { textContentTypes, binaryContentTypes, isTextContentType, getExtension } from '#/utils/contentTypes'
+import { isRecord } from '#src/utils/isRecord.ts'
 
-type assets = string | Uint8Array | null
+// Serve a theme resource after validating the theme and resource path.
+export const themeHandler = async (c: AppContext) => {
+    // Parse the theme ID and resource path from the route.
+    const route = c.req.path.slice('/_raysite/themes/'.length)
+    const [idPart, ...pathParts] = route.split('/')
+    const themeId = Number(idPart)
 
-const textContentTypes: Record<string, string> = {
-    css: 'text/css; charset=utf-8',
-    csv: 'text/csv; charset=utf-8',
-    html: 'text/html; charset=utf-8',
-    js: 'text/javascript; charset=utf-8',
-    json: 'application/json; charset=utf-8',
-    md: 'text/plain; charset=utf-8',
-    mjs: 'text/javascript; charset=utf-8',
-    rss: 'application/rss+xml; charset=utf-8',
-    svg: 'image/svg+xml; charset=utf-8',
-    txt: 'text/plain; charset=utf-8',
-    xml: 'application/xml; charset=utf-8',
-}
-
-const binaryContentTypes: Record<string, string> = {
-    aac: 'audio/aac',
-    avif: 'image/avif',
-    doc: 'application/msword',
-    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    eot: 'application/vnd.ms-fontobject',
-    flac: 'audio/flac',
-    gif: 'image/gif',
-    ico: 'image/x-icon',
-    jpeg: 'image/jpeg',
-    jpg: 'image/jpeg',
-    mp3: 'audio/mpeg',
-    mp4: 'video/mp4',
-    ogg: 'audio/ogg',
-    otf: 'font/otf',
-    pdf: 'application/pdf',
-    png: 'image/png',
-    ttf: 'font/ttf',
-    wasm: 'application/wasm',
-    wav: 'audio/wav',
-    webm: 'video/webm',
-    webp: 'image/webp',
-    woff: 'font/woff',
-    woff2: 'font/woff2',
-    xls: 'application/vnd.ms-excel',
-    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    zip: 'application/zip',
-}
-
-const readStoredAsset = async (c: Context<{ Bindings: CloudflareBindings }>, assetPath: string): Promise<assets> => {
-    const extension = assetPath.split('.').pop()?.toLowerCase() ?? ''
-    const object = await c.env.BUCKET.get(assetPath.replace(/^\/+/, ''))
-    if (!object) return null
-    if (textContentTypes[extension]) return object.text()
-    if (binaryContentTypes[extension]) return new Uint8Array(await object.arrayBuffer())
-    return null
-}
-
-export const assetsUploadsHandling = async (c: Context<{ Bindings: CloudflareBindings }>) => {
-    const cleanPath = c.req.path.slice('/raysite-static/uploads/'.length).replace(/^\/+/, '') || 'index.html'
-
-    let assetPath = `/site/users/uploads/${cleanPath}`
-    let content = await readStoredAsset(c, assetPath)
-    if (content === null) {
-        assetPath = `/site/users/uploads/${cleanPath.replace(/\/+$/, '')}/index.html`
-        content = await readStoredAsset(c, assetPath)
+    if (
+        !Number.isInteger(themeId) ||
+        pathParts.length === 0 ||
+        pathParts.some((part) => !part)
+    ) {
+        return c.notFound()
     }
-    if (content === null) return c.notFound()
 
-    const extension = assetPath.split('.').pop()?.toLowerCase() ?? ''
-
-    if (typeof content === 'string' && textContentTypes[extension]) {
-        return c.body(content, 200, { 'Content-Type': textContentTypes[extension] })
+    // Decode every path segment without allowing traversal or separators.
+    let decodedParts: string[]
+    try {
+        decodedParts = pathParts.map((part) => decodeURIComponent(part))
+    } catch {
+        return c.notFound()
     }
-    if (content instanceof Uint8Array && binaryContentTypes[extension]) {
-        const body = new Uint8Array(content.byteLength)
-        body.set(content)
-        return c.body(body, 200, { 'Content-Type': binaryContentTypes[extension] })
-    }
-    return c.notFound()
-}
 
-export const themeHandler = async (c: Context<{ Bindings: CloudflareBindings }>) => {
-    const cleanPath = c.req.path.slice('/raysite-static/theme/'.length).replace(/^\/+/, '') || 'index.html'
-
-    let assetPath = `/site/theme/static/${cleanPath}`
-    let content = await readStoredAsset(c, assetPath)
-    if (content === null) {
-        assetPath = `/site/theme/static/${cleanPath.replace(/\/+$/, '')}/index.html`
-        content = await readStoredAsset(c, assetPath)
+    if (decodedParts.some((part) =>
+        part === '.' ||
+        part === '..' ||
+        part.includes('/') ||
+        part.includes('\\')
+    )) {
+        return c.notFound()
     }
-    if (content === null) return c.notFound()
 
-    const extension = assetPath.split('.').pop()?.toLowerCase() ?? ''
+    // Resolve the theme and determine the resource's MIME type.
+    const [theme] = await database
+        .select()
+        .from(themes)
+        .where(eq(themes.id, themeId))
+        .limit(1)
 
-    if (typeof content === 'string' && textContentTypes[extension]) {
-        return c.body(content, 200, { 'Content-Type': textContentTypes[extension] })
+    if (!theme) return c.notFound()
+
+    const extension = getExtension(decodedParts[decodedParts.length - 1])
+    const object = await c.env.BUCKET.get(
+        `raysite/themes/resource/${theme.resourceName}/${decodedParts.join('/')}`,
+    )
+    if (!object) return c.notFound()
+
+    const contentType =
+        textContentTypes[extension] ??
+        binaryContentTypes[extension] ??
+        object.httpMetadata?.contentType ??
+        'application/octet-stream'
+
+    // Render text assets through the theme template engine.
+    // Render text assets through the theme template engine.
+    if (textContentTypes[extension] || isTextContentType(contentType)) {
+        const content = await object.text()
+        const configRecord = isRecord(theme.config) ? theme.config : {}
+        const themesConfig = isRecord(configRecord.themes) ? configRecord.themes : configRecord
+        const tokens = isRecord(themesConfig.token)
+            ? themesConfig.token
+            : isRecord(themesConfig.tokens)
+                ? themesConfig.tokens
+                : themesConfig
+
+        return c.body(
+            renderDynamicTemplate(content, {
+                raysite: {
+                    themes: {
+                        token: tokens,
+                    },
+                },
+            }),
+            200,
+            {
+                'Content-Type': contentType,
+            },
+        )
     }
-    if (content instanceof Uint8Array && binaryContentTypes[extension]) {
-        const body = new Uint8Array(content.byteLength)
-        body.set(content)
-        return c.body(body, 200, { 'Content-Type': binaryContentTypes[extension] })
-    }
-    return c.notFound()
+
+    return new Response(object.body, {
+        headers: {
+            'Content-Type': contentType,
+        },
+    })
 }

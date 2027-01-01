@@ -12,8 +12,9 @@
         "typecheck": "npm run types && tsc --noEmit",
 
         "db:generate": "drizzle-kit generate",
-        "db:migrate:local": "wrangler d1 migrations apply raysite-cms-d1 --local",
-        "db:migrate:remote": "wrangler d1 migrations apply raysite-cms-d2 --remote",
+        "db:migrate:local": "wrangler d1 migrations apply DATABASE --local",
+        "db:migrate:remote": "wrangler d1 migrations apply DATABASE --remote",
+        "sim:setup": "npm run db:migrate:local && node tests/sim-setup/setup.mjs && echo Setup Complete!",
 
         "test": "vitest run",
         "test:watch": "vitest"
