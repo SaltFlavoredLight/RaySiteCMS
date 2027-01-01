@@ -4,7 +4,7 @@ import { themes } from '#/drizzle/schema'
 import database from '#/drizzle'
 import { renderDynamicTemplate } from '#/render/engine'
 import { textContentTypes, binaryContentTypes, isTextContentType, getExtension } from '#/utils/contentTypes'
-import { isRecord } from '#src/utils/isRecord.ts'
+import { isRecord } from '#src/utils/isRecord'
 
 // Serve a theme resource after validating the theme and resource path.
 const themeHandler = async function (c: AppContext) {

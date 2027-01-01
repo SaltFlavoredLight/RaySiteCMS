@@ -4,7 +4,7 @@ import { pages, sites, themes } from '#/drizzle'
 import database from '#/drizzle'
 import processContent from '#/render/contentProcesser'
 import type { AppContext } from '#/honoContextType'
-import { isRecord } from '#src/utils/isRecord.ts'
+import { isRecord } from '#src/utils/isRecord'
 
 // Resolve and render the public page for the requested host and route.
 const pageRequest = async function (c: AppContext) {

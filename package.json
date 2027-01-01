@@ -27,12 +27,12 @@
         "preview": "$npm_execpath run build && vite preview --host 127.0.0.1 --port 2239",
         "preview:backup": "$npm_execpath run build && vite preview --host 127.0.0.1 --port 2913",
         "build": "vite build",
-        "deploy": "$npm_execpath run build &&wrangler deploy",
+        "deploy": "$npm_execpath run build && wrangler deploy",
 
         "types": "wrangler types --env-interface CloudflareBindings",
-        "typecheck": "npm run types && tsc --noEmit",
+        "typecheck": "$npm_execpath run types && tsc --noEmit",
 
-        "auth:generate": "npx auth@latest generate --config ./src/better-auth/index.ts --output ./src/drizzle/schema.ts -y",
+        "auth:generate": "npx auth@latest generate --config ./src/better-auth/index.ts --output ./src/drizzle/schema/auth.ts -y",
         "drizzle:generate": "drizzle-kit generate",
         "cf:migrate:local": "wrangler d1 migrations apply DATABASE --local --yes",
         "cf:migrate:remote": "wrangler d1 migrations apply DATABASE --remote",
