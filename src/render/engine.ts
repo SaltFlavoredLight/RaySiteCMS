@@ -1,32 +1,52 @@
-export const renderDynamicTemplate = (template: string, data: any) => {
-    return template.replace(/\{\{([\s\S]*?)\}\}/g, (match, pathString) => {
-        const keys = pathString.split(':').map((k: string) => k.trim());
-        let current = data;
+type DataMap = Record<string, unknown>;
 
-        // Skip 'raysite' namespace prefix if it's not a root key
-        if (keys.length > 0 && current && !(keys[0] in current) && keys[0].toLowerCase() === 'raysite') {
-            keys.shift();
-        }
+const isRecord = (val: unknown): val is DataMap =>
+  typeof val === "object" && val !== null && !Array.isArray(val);
 
-        for (const key of keys) {
-            if (current == null) return '';
+const hasKey = (obj: DataMap, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key);
 
-            // Case-insensitive fallback match (e.g., 'HTML' vs 'html')
-            let targetKey = key;
-            if (!(key in current)) {
-                const matched = Object.keys(current).find(k => k.toLowerCase() === key.toLowerCase());
-                if (matched) targetKey = matched;
-            }
-
-            current = current[targetKey];
-        }
-
-        return current !== undefined && current !== null ? current : '';
-    });
-}
-
-const renderEngine = function(data: any) {
-    return renderDynamicTemplate(data.template, data)
+const toText = (val: unknown): string => {
+  if (val == null) return "";
+  if (typeof val === "object") return JSON.stringify(val) ?? "";
+  return String(val);
 };
 
+const renderDynamicTemplate = (template: string, data: DataMap = {}): string => {
+  if (typeof template !== "string" || !isRecord(data)) return "";
+
+  return template.replace(/\{\{([\s\S]*?)\}\}/g, (_match, rawPath: string) => {
+    const keys = rawPath.split(":").map((k) => k.trim());
+    if (keys.some((k) => !k)) return "";
+
+    // Drop 'raysite' prefix if it isn't an own key on root data
+    if (!hasKey(data, keys[0]) && keys[0].toLowerCase() === "raysite") {
+      keys.shift();
+    }
+    if (!keys.length) return "";
+
+    let current: unknown = data;
+
+    for (const key of keys) {
+      if (!isRecord(current)) return "";
+
+      const lowerKey = key.toLowerCase();
+      const matchKey = hasKey(current, key)
+        ? key
+        : Object.keys(current).find((k) => k.toLowerCase() === lowerKey);
+
+      if (!matchKey || !hasKey(current, matchKey)) return "";
+      current = current[matchKey];
+    }
+
+    return toText(current);
+  });
+};
+
+const renderEngine = (data: { template?: unknown } & DataMap): string =>
+  isRecord(data) && typeof data.template === "string"
+    ? renderDynamicTemplate(data.template, data)
+    : "";
+
+export { renderDynamicTemplate };
 export default renderEngine;
