@@ -2,12 +2,6 @@ import type { AppContext } from '#/honoContextType'
 import renderEngine from '#/render/engine'
 import processContent from '#/render/contentProcesser'
 
-type Content = {
-    html: string;
-    style: string;
-    frontmatter: Record<string, string>;
-};
-
 const gernarteHTMLRequest = function (resource: string, c: AppContext, template: string, mode: number) {
 
     const content = processContent(resource, mode)

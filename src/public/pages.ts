@@ -1,6 +1,6 @@
 import { and, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import renderEngine from '#/render/engine'
-import { pages, sites, themes } from '#/drizzle/schema'
+import { pages, sites, themes } from '#/drizzle'
 import { themeTemplateData } from '#src/public/themetemplateData.ts'
 import database from '#/drizzle'
 import processContent from '#/render/contentProcesser'

@@ -1,17 +1,42 @@
 import markdownToHTML from '#/render/markdown'
 import htmlRender from '#/render/html'
 import isRecord from '#/utils/isRecord'
+import { isValidString, stringSwitcher } from '#/utils/isString'
 
-const processContent = (content: string, mode: number) => {
-    if (mode === 1) return markdownToHTML(content)
-    if (mode === 3) return htmlRender(content)
+export interface ProcessedContent {
+    html: string
+    style: string
+    frontmatter: Record<string, unknown>
+}
+
+const processContent = (content: unknown, mode: number): ProcessedContent => {
+    // as Markdown
+    if (mode === 1 && isValidString(content)) return markdownToHTML(content)
+    // as JSON
+    if (mode === 2 && isValidString(content)) {
+        throw new Error(`JSON is not supported yet!`)
+    }
+    // as HTML
+    if (mode === 3 && isValidString(content)) return htmlRender(content)
+    // as Raw
     if (mode === 4) {
-        const parsed: unknown = JSON.parse(content)
-        const json = isRecord(parsed) ? parsed : { value: parsed }
+        let rawContent = content
+        if (typeof content === 'string') {
+            try {
+                rawContent = JSON.parse(content)
+            } catch {
+                rawContent = null
+            }
+        }
+
+        if (!isRecord(rawContent)) {
+            return { html: '', style: '', frontmatter: {} }
+        }
+
         return {
-            html: '',
-            style: '',
-            frontmatter: {},
+            html: stringSwitcher(rawContent.html),
+            style: stringSwitcher(rawContent.style),
+            frontmatter: isRecord(rawContent.frontmatter) ? rawContent.frontmatter : {},
         }
     }
 
