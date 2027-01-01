@@ -6,7 +6,7 @@ import type { AppContext } from '#/honoContextType'
 // Serve a single media asset using its UUID and stored file extension.
 // accapt any File Extension, even it it's in wrong type and encoded.
 // This handler will serve the media asset regardless of its actual MIME type.
-export const mediaHandler = async (c: AppContext) => {
+const mediaHandler = async function(c: AppContext) {
     // Extract a single filename from the media route.
     const rawPath = c.req.path.slice('/_raysite/medias/'.length)
     if (!rawPath || rawPath.includes('/')) return c.notFound() // RaySite never have leveled path
@@ -46,3 +46,6 @@ export const mediaHandler = async (c: AppContext) => {
         },
     })
 }
+
+export { mediaHandler }
+export default mediaHandler

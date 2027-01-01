@@ -7,7 +7,7 @@ import type { AppContext } from '#/honoContextType'
 import { isRecord } from '#src/utils/isRecord.ts'
 
 // Resolve and render the public page for the requested host and route.
-export const pageRequest = async (c: AppContext) => {
+const pageRequest = async function (c: AppContext) {
     const route = c.req.path.replace(/^\/+|\/+$/g, '')
 
     // Reject internal routes and traversal-like path segments.
@@ -86,20 +86,13 @@ export const pageRequest = async (c: AppContext) => {
             ? themesConfig.tokens
             : themesConfig
 
-    const themeData = {
-        raysite: {
-            themes: {
-                token: tokens,
-            },
-        },
-    }
-
 
     const templateData = {
         template: await baseTemplate.text(),
-        ...themeData,
         raysite: {
-            ...themeData.raysite,
+            themes: {
+                token: tokens,
+            }, 
             page: pageData,
             content: {
                 html: content.html,
@@ -121,3 +114,5 @@ export const pageRequest = async (c: AppContext) => {
 
     return c.html(renderEngine(templateData), 200)
 }
+export { pageRequest }
+export default pageRequest

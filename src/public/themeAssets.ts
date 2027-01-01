@@ -7,7 +7,7 @@ import { textContentTypes, binaryContentTypes, isTextContentType, getExtension }
 import { isRecord } from '#src/utils/isRecord.ts'
 
 // Serve a theme resource after validating the theme and resource path.
-export const themeHandler = async (c: AppContext) => {
+const themeHandler = async function (c: AppContext) {
     // Parse the theme ID and resource path from the route.
     const route = c.req.path.slice('/_raysite/themes/'.length)
     const [idPart, ...pathParts] = route.split('/')
@@ -60,7 +60,6 @@ export const themeHandler = async (c: AppContext) => {
         'application/octet-stream'
 
     // Render text assets through the theme template engine.
-    // Render text assets through the theme template engine.
     if (textContentTypes[extension] || isTextContentType(contentType)) {
         const content = await object.text()
         const configRecord = isRecord(theme.config) ? theme.config : {}
@@ -72,13 +71,16 @@ export const themeHandler = async (c: AppContext) => {
                 : themesConfig
 
         return c.body(
-            renderDynamicTemplate(content, {
-                raysite: {
-                    themes: {
-                        token: tokens,
+            renderDynamicTemplate(
+                content,
+                {
+                    raysite: {
+                        themes: {
+                            token: tokens,
+                        },
                     },
-                },
-            }),
+                }
+            ),
             200,
             {
                 'Content-Type': contentType,
@@ -92,3 +94,6 @@ export const themeHandler = async (c: AppContext) => {
         },
     })
 }
+
+export { themeHandler }
+export default themeHandler
