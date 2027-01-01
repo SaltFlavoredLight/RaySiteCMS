@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+
+        }
+
+        main {
+            text-align: center;
+
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 400px;
+            margin: 0 auto;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+
+            transform: scale(1);
+        }
+
+        label {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+
+        }
+
+        input {
+            padding: 5px;
+
+        }
+
+        button {
+            padding: 10px;
+            cursor: pointer;
+
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Sign in</h1>
+        <form id="login-form">
+            <label>
+                Email
+                <input name="email" type="email" autocomplete="email" required>
+            </label>
+            <label>
+                Password
+                <input name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <button type="submit">Sign in</button>
+        </form>
+        <p id="login-message" role="status" aria-live="polite"></p>
+        <button id="sign-out-button" type="button">Sign out</button>
+    </main>
+    <script type="module">
+        /**
+         * import { createAuthClient } from "better-auth/client"
+         * export const authClient = createAuthClient({
+         *    // The base URL of the server (optional if you're using the same domain)
+         *    baseURL: "http://localhost:3000"
+         * })
+         * 
+         * also can:
+         * export const { signIn, signUp, useSession } = createAuthClient()
+         */
+        import { createAuthClient } from "https://cdn.jsdelivr.net/npm/better-auth@1.7.32/client/+esm";
+        import { adminClient, twoFactorClient } from "https://cdn.jsdelivr.net/npm/better-auth@1.7.32/client/plugins/+esm"
+        import { passkeyClient } from "https://cdn.jsdelivr.net/npm/@better-auth/passkey@1.7.32/client/+esm"
+
+
+        // create the Auth Client!
+        const authClient = createAuthClient({
+            baseURL: window.location.origin,
+            basePath: "/_raysite/api/auth/",
+            plugins: [
+                twoFactorClient({
+                    onTwoFactorRedirect({ twoFactorMethods }){
+                        // twoFactorMethods is e.g. ["totp", "otp"]
+                        // Handle the 2FA verification globally
+                    },
+                }),
+                adminClient(),
+                passkeyClient()
+            ],
+        });
+
+
+
+        // select HTML for testing purposes
+        const form = document.querySelector("#login-form");
+        const signOutButton = document.querySelector("#sign-out-button");
+        const message = document.querySelector("#login-message");
+
+        // first, display login information, if not, just leave "not logged in"
+        const { data: session, error } = await authClient.getSession()
+        if (session) {
+            // Now, if there have session, retrieve user information from the session by /_raysite/api/v1/profile
+            const response = await fetch("/_raysite/api/v1/profile", {
+                headers: {
+                    "Content-Type": "application/json",
+                },
+            });
+            const profileData = await response.json();
+            if (profileData.user) {
+                message.textContent = `Logged in as ${profileData.user.email}. you are: ${profileData.user.name}. as: ${profileData.user.role}, session expires at: ${new Date(profileData.session.expiresAt).toLocaleDateString()}`;
+            }
+        } else {
+            message.textContent = "Not logged in.";
+        }
+
+        // you will know if the sign-in was successful or failed through the message element
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            message.textContent = "Signing in...";
+
+            try {
+                const { data, error } = await authClient.signIn.email({
+                    email: form.elements.email.value,
+                    password: form.elements.password.value,
+                });
+
+                if (error) {
+                    message.textContent = error.message || "Sign-in failed.";
+                    return;
+                }
+
+                message.textContent = data ? "Signed in successfully." : "Sign-in failed.";
+            } catch (error) {
+                message.textContent = error instanceof Error ? error.message : "Sign-in failed.";
+            }
+        });
+
+        // use this for hooking into session changes
+        // authClient.useSession.subscribe();
+
+        signOutButton.addEventListener("click", async () => {
+            message.textContent = "Signing out...";
+            try {
+                const { error } = await authClient.signOut();
+                if (error) {
+                    message.textContent = error.message || "Sign-out failed.";
+                    return;
+                }
+                message.textContent = "Signed out successfully.";
+            } catch (error) {
+                message.textContent = error instanceof Error ? error.message : "Sign-out failed.";
+            }
+        });
+    </script>
+    <script>
+        /*
+        // the followings is for doc example when you want to see.
+
+        // enable TOTP
+        const { data, error } = await authClient.twoFactor.enable({
+            password: "what is the password", // required, The user’s password. Required for email/password accounts.
+            method: "totp",
+        });
+
+        // server side
+        const data = await auth.api.enableTwoFactor({
+            body: {
+                password: "secure-password", // required, The user’s password. Required for email/password accounts.
+                method: "totp", // The 2FA method to enable.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // when Auth:
+        await authClient.signIn.email({
+                email: "user@example.com",
+                password: "password123",
+            },
+            {
+                async onSuccess(context) {
+                    if (context.data.twoFactorRedirect) {
+                        const methods = context.data.twoFactorMethods // e.g. ["totp", "otp"]
+                        // Show the appropriate 2FA verification UI based on available methods
+                    }
+                },
+            }
+        )
+
+        // When a 2FA-enabled user signs in via a credential endpoint, 
+        // the plugin issues a 2FA challenge instead of completing the sign-in. 
+        // As part of this, the pending session is discarded and ctx.context.newSession is reset 
+        // to null — 
+        // there is no authenticated session until the user verifies the second factor. 
+        // Server-side hooks (e.g. after hooks on the sign-in endpoints) that 
+        // read ctx.context.newSession must null-check it before accessing newSession.user, 
+        // otherwise they will throw while a 2FA challenge is in flight.
+
+
+        // it will :
+        // Returns { method: "totp", totpURI, backupCodes }. Use totpURI to display a QR code.
+
+
+        // disable it:
+        const { data, error } = await authClient.twoFactor.disable({
+            password, // The user's password (required for credential accounts)
+        });
+
+        // server side:
+        const data = await auth.api.disableTwoFactor({
+            body: {
+                password, // The user's password (required for credential accounts)
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // you can get it again:
+        const { data, error } = await authClient.twoFactor.getTotpUri({
+            password, // The user's password (required for credential accounts)
+        });
+
+        // server side:
+        const data = await auth.api.getTOTPURI({
+            body: {
+                password, // The user's password (required for credential accounts)
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // Treat the TOTP URI as a secret. I
+        // t contains the user's email and the shared secret used to generate TOTP codes. 
+        // Render the QR code locally in the browser 
+        // rather than sending the URI to a third-party QR service.
+
+
+        // verify TOTP code:
+        const { data, error } = await authClient.twoFactor.verifyTotp({
+            code: "012345", // required, The otp code to verify.
+            trustDevice: true, // If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time.
+        
+        });
+
+        // server side:
+        const data = await auth.api.verifyTotp({
+            body: {
+                code: "012345", // required, The otp code to verify.
+                trustDevice: true, // If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // backup codes:
+        const { data, error } = await authClient.twoFactor.generateBackupCodes({
+            password, // The users password (required for credential accounts).
+        });
+        if (data) {
+            // Show the backup codes to the user
+        }
+
+        // server side:
+        const data = await auth.api.generateBackupCodes({
+            body: {
+                password, // The users password (required for credential accounts).
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+        if (data) {
+            // Show the backup codes to the user
+        }
+
+        // Use backup codes:
+        const { data, error } = await authClient.twoFactor.verifyBackupCode({
+            code: "123456", // required, A backup code to verify.
+            disableSession: false, // If true, the session cookie will not be set.
+            trustDevice: true, // If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time.
+        });
+
+        // server side:
+        const data = await auth.api.verifyBackupCode({
+            body: {
+                code: "123456", // required, A backup code to verify.
+                disableSession: false, // If true, the session cookie will not be set.
+                trustDevice: true, // If true, the device will be trusted for 30 days. It'll be refreshed on every sign in request within this time.
+            },
+            // Pass the current request headers so Better Auth can read and set the 2FA/session cookies.
+            headers: await headers(),
+        });
+
+        // check the code again:
+        const data = await auth.api.viewBackupCodes({
+            body: {
+                userId: "user-id", // required, The ID of the user whose backup codes to return.
+            },
+        });
+
+        // 
+
+        // Signin: 
+        await authClient.signIn.email({
+            email: "test@user.com",
+            password: "password1234"
+        })
+
+        // signout:
+        await authClient.signOut({
+            fetchOptions: {
+                onSuccess: () => {
+                    router.push("/_raysite/login"); // redirect to login page
+                },
+            },
+        });
+
+        // sign with SSO (remember we use github, redirect to _raysite/api/auth/......):
+        await authClient.signIn.social({
+            provider: "github",
+            callbackUrl: "/_raysite/dashboard",
+            errorCallback: "/_raysite/signin/error?problem=sign-in-failed"
+        });
+
+        // use Session, there will have adata, isPending, error, refetch.
+        const session = await authClient.getSession();
+
+        // list sessions:
+        const sessions = await authClient.listSessions()
+
+        // revoke sessions:
+        await authClient.revokeSession({
+            token: "session-token"
+        })
+
+        // revoke other or all sessions
+        await authClient.revokeOtherSessions()
+        await authClient.revokeSessions()
+        
+        // update session. only addtional were allowed!
+        await authClient.updateSession({
+            theme: "dark",
+            language: "en",
+        })
+
+        // server side:
+        await auth.api.updateSession({
+            body: {
+                theme: "dark",
+            },
+            headers: await headers() // headers containing the user's session token
+        })
+
+        // when change password, revoke all other session
+        await authClient.changePassword({
+            newPassword: newPassword,
+            currentPassword: currentPassword,
+            revokeOtherSessions: true,
+        })
+
+
+        // you will see more with Plug-ins.
+        // also this is a testing page, you guessed it, it will be Vite after.
+
+
+        // if he is admin:
+        // new user.
+        const { data: newUser, error } = await authClient.admin.createUser({
+            email: "user@example.com", // required, The email of the user.
+            password: "some-secure-password", // required, The password of the user.
+            name: "James Smith", // required, The name of the user.
+            role: "user", // A string or array of strings representing the roles to apply to the new user.
+            data: { customField: "customValue" }, // Extra fields for the user. Including custom additional fields.
+        });
+
+        // server side
+        const newUser = await auth.api.createUser({
+            body: {
+                email: "user@example.com", // required, The email of the user.
+                password: "some-secure-password", // required, The password of the user.
+                name: "James Smith", // required, The name of the user.
+                role: "user", // A string or array of strings representing the roles to apply to the new user.
+                data: { customField: "customValue" }, // Extra fields for the user. Including custom additional fields.
+            },
+        });
+
+        // list user
+        const { data: users, error } = await authClient.admin.listUsers({
+            query: {
+                searchValue: "some name", // The value to search for.
+                searchField: "name", // The field to search in, defaults to email. Can be `email` or `name`.
+                searchOperator: "contains", // The operator to use for the search. Can be `contains`, `starts_with` or `ends_with`. Matches the value as written.
+                limit: 100, // The number of users to return. Defaults to 100.
+                offset: 100, // The offset to start from.
+                sortBy: "name", // The field to sort by.
+                sortDirection: "desc", // The direction to sort by.
+                filterField: "email", // The field to filter by.
+                filterValue: "hello@example.com", // The value to filter by.
+                filterOperator: "eq", // The operator to use for the filter.
+            },
+        });
+
+        // server side
+        const users = await auth.api.listUsers({
+            query: {
+                searchValue: "some name", // The value to search for.
+                searchField: "name", // The field to search in, defaults to email. Can be `email` or `name`.
+                searchOperator: "contains", // The operator to use for the search. Can be `contains`, `starts_with` or `ends_with`. Matches the value as written.
+                limit: 100, // The number of users to return. Defaults to 100.
+                offset: 100, // The offset to start from.
+                sortBy: "name", // The field to sort by.
+                sortDirection: "desc", // The direction to sort by.
+                filterField: "email", // The field to filter by.
+                filterValue: "hello@example.com", // The value to filter by.
+                filterOperator: "eq", // The operator to use for the filter.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // the response include:
+        {
+        users: User[],   // Array of returned users
+        total: number,   // Total number of users after filters and search queries
+        limit: number | undefined,   // The limit provided in the query
+        offset: number | undefined   // The offset provided in the query
+        }
+
+        // EG:
+        import { authClient } from "@/lib/auth-client";
+
+        const pageSize = 10;
+        const currentPage = 2;
+
+        const users = await authClient.admin.listUsers({
+            query: {
+                limit: pageSize,
+                offset: (currentPage - 1) * pageSize
+            }
+        });
+
+        const totalUsers = users.total;
+        const totalPages = Math.ceil(totalUsers / pageSize)
+
+        // get user
+        const { data, error } = await authClient.admin.getUser({
+            query: {
+                id: "user-id", // required, The id of the user you want to fetch.
+            },
+        });
+
+        // server side
+        const data = await auth.api.getUser({
+            query: {
+                id: "user-id", // required, The id of the user you want to fetch.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // returns this type:
+        type GetUserResponse = {
+            data: User | null;
+            error: null | {
+                message: string;
+                status: number; //HTTP status code
+                statusText: string;
+                code: string;
+            }
+        }
+
+        // set rule:
+        const { data, error } = await authClient.admin.setRole({
+            userId: "user-id", // The user id which you want to set the role for.
+            role: "admin", // required, The role to set, this can be a string or an array of strings.
+        });
+
+        // edit password:
+        const { data, error } = await authClient.admin.setUserPassword({
+            newPassword: 'new-password', // required, The new password.
+            userId: 'user-id', // required, The user id which you want to set the password for.
+        });
+
+        // setup on server side
+        const data = await auth.api.setRole({
+            body: {
+                userId: "user-id", // The user id which you want to set the role for.
+                role: "admin", // required, The role to set, this can be a string or an array of strings.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+            
+        const data = await auth.api.setUserPassword({
+            body: {
+                newPassword: 'new-password', // required, The new password.
+                userId: 'user-id', // required, The user id which you want to set the password for.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+        
+        // We don't know there have more? but update User.
+        const { data, error } = await authClient.admin.updateUser({
+            userId: "user-id", // required, The user id which you want to update.
+            data: { name: "John Doe" }, // required, The data to update.
+        });
+        
+
+        // for more, find it in https://better-auth.com/docs/plugins/admin
+
+
+        // register a Pass key (client only)
+        const { data, error } = await authClient.passkey.addPasskey({
+            name: "example-passkey-name", // An optional name to label the authenticator account being registered. If not provided, it will default to the user's email address or user ID
+            authenticatorAttachment: "cross-platform", // You can also specify the type of authenticator you want to register. Default behavior allows both platform and cross-platform passkeys
+            extensions, // Optional WebAuthn extensions (e.g., PRF, credProps, largeBlob)
+            returnWebAuthnResponse, // Return WebAuthn response and extension results
+            context, // Optional context for passkey-first registration flows. Forwarded to `registration.resolveUser`.
+            createSession, // Create a session after successfully registering the passkey. The response includes the session and user when enabled.
+        });
+
+        // signin
+        const { data, error } = await authClient.signIn.passkey({
+            autoFill: true, // Browser autofill, a.k.a. Conditional UI. Read more: https://simplewebauthn.dev/docs/packages/browser#browser-autofill-aka-conditional-ui
+            extensions, // Optional WebAuthn extensions (e.g., PRF, credProps, largeBlob)
+            returnWebAuthnResponse, // Return WebAuthn response and extension results
+            fetchOptions: {
+                onSuccess(context) {
+                    // Redirect to dashboard after successful authentication
+                    window.location.href = "/dashboard";
+                },
+                onError(context) {
+                    // Handle authentication errors
+                    console.error("Authentication failed:", context.error.message);
+                }
+            }
+        });
+
+        // list passkeys
+        const { data: passkeys, error } = await authClient.passkey.listUserPasskeys();
+
+        // server side
+        const passkeys = await auth.api.listPasskeys({
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        }); 
+
+        // delete
+        const { data, error } = await authClient.passkey.deletePasskey({
+            id: "some-passkey-id", // required, The ID of the passkey to delete.
+        }); 
+
+        // server side
+        const data = await auth.api.deletePasskey({
+            body: {
+                id: "some-passkey-id", // required, The ID of the passkey to delete.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+
+        // update passkey names
+        const { data, error } = await authClient.passkey.updatePasskey({
+            id: "id of passkey", // required, The ID of the passkey which you want to update.
+            name: "my-new-passkey-name", // required, The new name which the passkey will be updated to.
+        });
+
+        // server side
+        const data = await auth.api.updatePasskey({
+            body: {
+                id: "id of passkey", // required, The ID of the passkey which you want to update.
+                name: "my-new-passkey-name", // required, The new name which the passkey will be updated to.
+            },
+            // This endpoint requires session cookies.
+            headers: await headers(),
+        });
+        */
+    </script>
+</body>
+
+</html>

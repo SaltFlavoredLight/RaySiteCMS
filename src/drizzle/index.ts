@@ -1,7 +1,6 @@
-// db.ts
-import { drizzle } from 'drizzle-orm/d1'
-import { env } from 'cloudflare:workers'
-import * as schema from '#/drizzle/schema'
+import { drizzle } from 'drizzle-orm/d1';
+import { env } from "cloudflare:workers";
+import * as schema from "#/drizzle/schema";
 
 // that's the function that create Database
 const database = drizzle(env.DATABASE, { schema })

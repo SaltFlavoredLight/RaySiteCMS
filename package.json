@@ -1,28 +1,61 @@
 {
-    "name": "my-app",
+    "name": "raysite-cms",
+    "version": "0.0.1",
+    "description": "A CMS built for Cloudflare, enterprise feature, together!",
+    "keywords": [
+        "Website",
+        "CMS"
+    ],
+    "homepage": "https://github.com/SaltFlavoredLight/RaySiteCMS#readme",
+    "bugs": {
+        "url": "https://github.com/SaltFlavoredLight/RaySiteCMS/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/SaltFlavoredLight/RaySiteCMS.git"
+    },
+    "license": "Apache-2.0",
+    "author": "Rayzhi",
     "type": "module",
+    "main": "src/index.ts",
     "scripts": {
-        "dev": "vite",
-        "build": "vite build",
-        "preview": "$npm_execpath run build && vite preview",
+        "start": "$npm_execpath run info",
+        "info": "echo Project: raysite-cms && echo Version: 0.0.1 && echo Author: Rayzhi && echo License: Apache-2.0 && echo Please run 'npm run setup' to set up the project. && echo Refer to the README.md for more information.",
 
-        "deploy": "$npm_execpath run build && wrangler deploy",
+        "dev": "vite --host 127.0.0.1 --port 2237",
+        "dev:backup": "vite --host 127.0.0.1 --port 2911",
+        "preview": "$npm_execpath run build && vite preview --host 127.0.0.1 --port 2239",
+        "preview:backup": "$npm_execpath run build && vite preview --host 127.0.0.1 --port 2913",
+        "build": "vite build",
+        "deploy": "$npm_execpath run build &&wrangler deploy",
 
         "types": "wrangler types --env-interface CloudflareBindings",
         "typecheck": "npm run types && tsc --noEmit",
 
-        "db:generate": "drizzle-kit generate",
-        "db:migrate:local": "wrangler d1 migrations apply DATABASE --local",
-        "db:migrate:remote": "wrangler d1 migrations apply DATABASE --remote",
-        "sim:setup": "npm run db:migrate:local && node tests/sim-setup/setup.mjs && echo Setup Complete!",
+        "auth:generate": "npx auth@latest generate --config ./src/better-auth/index.ts --output ./src/drizzle/schema.ts -y",
+        "drizzle:generate": "drizzle-kit generate",
+        "cf:migrate:local": "wrangler d1 migrations apply DATABASE --local --yes",
+        "cf:migrate:remote": "wrangler d1 migrations apply DATABASE --remote",
 
-        "test": "vitest run",
-        "test:watch": "vitest"
+        "setup": "npm install && npm run typecheck && npm run auth:generate && npm run drizzle:generate && npm run cf:migrate:local && echo [NOTE] ALL SET! run `npm run dev` to start the development server",
+        "sim:setup": "$npm_execpath run setup && node tests/sim-setup/setup.mjs && echo Setup Complete!",
+        "auth:create:admin": "echo [NOTE] run `npm run setup` first before running this script && node ./tools/create-user.cjs admin",
+        "auth:create:user": "echo [NOTE] run `npm run setup` first before running this script && node ./tools/create-user.cjs user",
+
+        "test": "vitest",
+        "test:noWatch": "vitest run"
+    },
+    "imports": {
+        "#src/*": "./src/*",
+        "#/*": "./src/*",
+        "#root/*": "./*"
     },
     "dependencies": {
+        "@better-auth/passkey": "^1.7.32",
+        "better-auth": "^1.7.32",
         "drizzle-orm": "^0.45.4",
+        "hono": "^5.0.6",
         "highlight.js": "^11.13.0",
-        "hono": "^4.13.16",
         "markdown-it": "^15.0.3",
         "markdown-it-container": "^4.0.0",
         "markdown-it-emoji": "^3.1.0",
@@ -30,8 +63,12 @@
         "markdown-it-sub": "^2.0.0",
         "markdown-it-sup": "^2.0.0"
     },
-    
-"devDependencies": {
+    "devDependencies": {
+        "@hono/cli": "^1.0.1",
+        "auth": "^1.7.32",
+        "prompts": "^2.4.2",
+        "typescript": "^7.1.2",
+        "wrangler": "^4.176.0",
         "@cloudflare/vite-plugin": "^1.44.0",
         "@cloudflare/vitest-plugin": "^1.11.3",
         "@cloudflare/workers-types": "^5.20261210.1",
@@ -39,15 +76,8 @@
         "@types/markdown-it-emoji": "^3.0.1",
         "@types/markdown-it-footnote": "^3.0.4",
         "drizzle-kit": "^0.31.11",
-        "typescript": "^7.0.2",
         "vite": "^8.1.4",
-        "vitest": "^5.1.2",
-        "wrangler": "^4.110.0"
-    },
-    "imports": {
-        "#/*": "./src/*",
-        "#src/*": "./src/*",
-        "#root/*": "./*"
+        "vitest": "^5.1.2"
     },
     "allowScripts": {
         "workerd@1.120261216.1": true,

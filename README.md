@@ -1,9 +1,24 @@
-# RaySite CMS
+# RaySiteCMS
 
-Open Source CMS system for everyone.
+A CMS built with Hono and Vite for Cloudflare Workers.
 
-> YOU ARE CURRENTLY VIEWING:
->
-> Hono + Drizzle + Cloudflare Setup Example, from [Hono's Doc](https://hono.dev/examples/drizzle)
+## Development
 
-RaySite CMS both use Hono and Drizzle, they are both important.
+Install dependencies with `npm install`, then start the local Vite/Workers environment with:
+
+```sh
+npm run dev
+```
+
+Create a production build with:
+
+```sh
+npm run build
+```
+
+Create local Better Auth accounts after setup:
+
+```sh
+npm run auth:create:user
+npm run auth:create:admin
+```

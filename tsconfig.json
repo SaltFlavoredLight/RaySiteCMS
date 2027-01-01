@@ -1,36 +1,35 @@
 {
     "compilerOptions": {
-        "target": "ESNext",
-        "module": "Preserve",
-        "moduleResolution": "Bundler",
-        "strict": true,
-        "noEmit": true,
+        "target": "esnext",
+        "module": "esnext",
+        "lib": [
+            "esnext"
+        ],
+        "moduleResolution": "bundler",
         "paths": {
-            "#/*": [
+            "#src/*": [
                 "./src/*"
             ],
-            "#src/*": [
+            "#/*": [
                 "./src/*"
             ],
             "#root/*": [
                 "./*"
             ]
         },
-        "allowImportingTsExtensions": true,
-        "isolatedModules": true,
-        "verbatimModuleSyntax": true,
-        "skipLibCheck": true,
         "types": [
+            "vite/client",
             "./worker-configuration.d.ts"
         ],
-        "lib": [
-            "ESNext"
-        ],
-        "jsx": "react-jsx",
-        "jsxImportSource": "hono/jsx"
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "isolatedModules": true
     },
     "include": [
-        "src",
-        "worker-configuration.d.ts"
+        "src/**/*",
+        "worker-configuration.d.ts",
+        "drizzle.config.ts",
+        "vite.config.ts"
     ]
 }
