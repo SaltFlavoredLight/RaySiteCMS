@@ -14,7 +14,7 @@
         "db:generate": "drizzle-kit generate",
         "db:migrate:local": "wrangler d1 migrations apply DATABASE --local",
         "db:migrate:remote": "wrangler d1 migrations apply DATABASE --remote",
-        "sim:setup": "npm run db:migrate:local && node tests/sim-setup/setup.mjs",
+        "sim:setup": "npm run db:migrate:local && node tests/sim-setup/setup.mjs && echo Setup Complete!",
 
         "test": "vitest run",
         "test:watch": "vitest"

@@ -162,8 +162,18 @@ const main = async () => {
     }
 
     const databases = await apiJson('/d1/database')
-    const database = databases.result.find((entry) => entry.name === databaseName)
-    if (!database) throw new Error(`Local D1 database "${databaseName}" was not found.`)
+    const databaseEntries = databases.result ?? []
+    const database =
+        databaseEntries.find((entry) => entry.name === databaseName) ??
+        databaseEntries.find((entry) => entry.name === 'DATABASE' || entry.uuid === 'DATABASE') ??
+        (databaseEntries.length === 1 ? databaseEntries[0] : undefined)
+    if (!database) {
+        throw new Error(
+            `Local D1 database "${databaseName}" was not found. Available databases: ${
+                databaseEntries.map((entry) => entry.name).join(', ') || 'none'
+            }.`,
+        )
+    }
 
     const buckets = await apiJson('/r2/buckets')
     if (!buckets.result.buckets.some((entry) => entry.name === bucketName)) {
