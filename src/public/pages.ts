@@ -1,10 +1,10 @@
 import { and, eq, isNull, lte, or, sql } from 'drizzle-orm'
 import renderEngine from '#/render/engine'
 import { pages, sites, themes } from '#/drizzle'
-import { themeTemplateData } from '#src/public/themetemplateData.ts'
 import database from '#/drizzle'
 import processContent from '#/render/contentProcesser'
 import type { AppContext } from '#/honoContextType'
+import { isRecord } from '#src/utils/isRecord.ts'
 
 // Resolve and render the public page for the requested host and route.
 export const pageRequest = async (c: AppContext) => {
@@ -75,7 +75,26 @@ export const pageRequest = async (c: AppContext) => {
         title: page.title,
         description: page.description ?? '',
     }
-    const themeData = themeTemplateData(theme.config)
+
+    const configRecord = isRecord(theme.config) ? theme.config : {}
+    const themesConfig = isRecord(configRecord.themes) ? configRecord.themes : configRecord
+
+    // Accept either the singular token key or the plural tokens key.
+    const tokens = isRecord(themesConfig.token)
+        ? themesConfig.token
+        : isRecord(themesConfig.tokens)
+            ? themesConfig.tokens
+            : themesConfig
+
+    const themeData = {
+        raysite: {
+            themes: {
+                token: tokens,
+            },
+        },
+    }
+
+
     const templateData = {
         template: await baseTemplate.text(),
         ...themeData,

@@ -1,10 +1,10 @@
 import type { AppContext } from '#/honoContextType'
 import { eq } from 'drizzle-orm'
 import { themes } from '#/drizzle/schema'
-import { themeTemplateData } from '#src/public/themetemplateData.ts'
 import database from '#/drizzle'
 import { renderDynamicTemplate } from '#/render/engine'
 import { textContentTypes, binaryContentTypes, isTextContentType, getExtension } from '#/utils/contentTypes'
+import { isRecord } from '#src/utils/isRecord.ts'
 
 // Serve a theme resource after validating the theme and resource path.
 export const themeHandler = async (c: AppContext) => {
@@ -60,11 +60,30 @@ export const themeHandler = async (c: AppContext) => {
         'application/octet-stream'
 
     // Render text assets through the theme template engine.
+    // Render text assets through the theme template engine.
     if (textContentTypes[extension] || isTextContentType(contentType)) {
         const content = await object.text()
-        return c.body(renderDynamicTemplate(content, themeTemplateData(theme.config)), 200, {
-            'Content-Type': contentType,
-        })
+        const configRecord = isRecord(theme.config) ? theme.config : {}
+        const themesConfig = isRecord(configRecord.themes) ? configRecord.themes : configRecord
+        const tokens = isRecord(themesConfig.token)
+            ? themesConfig.token
+            : isRecord(themesConfig.tokens)
+                ? themesConfig.tokens
+                : themesConfig
+
+        return c.body(
+            renderDynamicTemplate(content, {
+                raysite: {
+                    themes: {
+                        token: tokens,
+                    },
+                },
+            }),
+            200,
+            {
+                'Content-Type': contentType,
+            },
+        )
     }
 
     return new Response(object.body, {
