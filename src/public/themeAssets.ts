@@ -1,69 +1,10 @@
+import type { AppContext } from '#/honoContextType'
 import { eq } from 'drizzle-orm'
 import { themes } from '#/drizzle/schema'
 import { themeTemplateData } from '#src/public/themetemplateData.ts'
 import database from '#/drizzle'
 import { renderDynamicTemplate } from '#/render/engine'
-import type { AppContext } from '#/honoContextType'
-
-// #region MIME type
-
-// MIME types for text-based assets served directly from the theme bucket.
-const textContentTypes: Record<string, string> = {
-    css: 'text/css; charset=utf-8',
-    csv: 'text/csv; charset=utf-8',
-    html: 'text/html; charset=utf-8',
-    js: 'text/javascript; charset=utf-8',
-    json: 'application/json; charset=utf-8',
-    md: 'text/plain; charset=utf-8',
-    mjs: 'text/javascript; charset=utf-8',
-    rss: 'application/rss+xml; charset=utf-8',
-    svg: 'image/svg+xml; charset=utf-8',
-    txt: 'text/plain; charset=utf-8',
-    xml: 'application/xml; charset=utf-8',
-}
-
-// MIME types for binary assets served directly from the theme bucket.
-const binaryContentTypes: Record<string, string> = {
-    aac: 'audio/aac',
-    avif: 'image/avif',
-    doc: 'application/msword',
-    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    eot: 'application/vnd.ms-fontobject',
-    flac: 'audio/flac',
-    gif: 'image/gif',
-    ico: 'image/x-icon',
-    jpeg: 'image/jpeg',
-    jpg: 'image/jpeg',
-    mp3: 'audio/mpeg',
-    mp4: 'video/mp4',
-    ogg: 'audio/ogg',
-    otf: 'font/otf',
-    pdf: 'application/pdf',
-    png: 'image/png',
-    ttf: 'font/ttf',
-    wasm: 'application/wasm',
-    wav: 'audio/wav',
-    webm: 'video/webm',
-    webp: 'image/webp',
-    woff: 'font/woff',
-    woff2: 'font/woff2',
-    xls: 'application/vnd.ms-excel',
-    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    zip: 'application/zip',
-}
-
-// #endregion
-
-// Read the final path segment to determine an asset's file extension.
-const getExtension = (path: string) => path.split('.').pop()?.toLowerCase() ?? ''
-
-// Detect text formats that should be rendered through the dynamic template engine.
-const isTextContentType = (contentType: string) =>
-    contentType.startsWith('text/') ||
-    contentType === 'application/json' ||
-    contentType === 'application/javascript' ||
-    contentType.endsWith('+json') ||
-    contentType.endsWith('+xml')
+import { textContentTypes, binaryContentTypes, isTextContentType, getExtension } from '#/utils/contentTypes'
 
 // Serve a theme resource after validating the theme and resource path.
 export const themeHandler = async (c: AppContext) => {
