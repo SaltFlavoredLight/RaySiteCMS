@@ -155,7 +155,9 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
-/.wrangler
-/.cloudflare
-.dev.vars
-.codegraphy/settings.json
+
+# Wrangler's local settings file
+.wrangler/
+.cloudflare
+*.vars
+.codegraphy/*

@@ -1,0 +1,7 @@
+{
+    "editor.semanticHighlighting.enabled": true,
+    "chat.defaultConfiguration": {
+        "mode": "interactive",
+        "approvals": "assisted"
+    }
+}
