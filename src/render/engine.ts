@@ -1,7 +1,9 @@
 type DataMap = Record<string, unknown>;
 
 export interface RenderOptions {
-    /** Escape HTML special characters in interpolated values. Default: true */
+    /** Render all interpolated values without HTML escaping. Default: false */
+    allowHtml?: boolean;
+    /** @deprecated Use allowHtml. */
     escapeHtml?: boolean;
 }
 
@@ -288,14 +290,14 @@ const parseNodes = (
 
 // --- Safe Evaluator ---
 
-const formatOutput = (val: unknown, raw: boolean, shouldEscape: boolean): string => {
+const formatOutput = (val: unknown, raw: boolean, allowHtml: boolean): string => {
     let text = toRawString(val);
     if (raw) return text;
     text = sanitizeUrlValue(text);
-    return shouldEscape ? escapeHtml(text) : text;
+    return allowHtml ? text : escapeHtml(text);
 };
 
-const evalNodes = (nodes: AstNode[], scopes: DataMap[], shouldEscape: boolean): string => {
+const evalNodes = (nodes: AstNode[], scopes: DataMap[], allowHtml: boolean): string => {
     let out = "";
 
     for (const node of nodes) {
@@ -306,7 +308,7 @@ const evalNodes = (nodes: AstNode[], scopes: DataMap[], shouldEscape: boolean): 
 
             case "expr": {
                 const val = resolvePath(node.path, scopes);
-                out += formatOutput(val, node.raw, shouldEscape);
+                out += formatOutput(val, node.raw, allowHtml);
                 break;
             }
 
@@ -315,7 +317,7 @@ const evalNodes = (nodes: AstNode[], scopes: DataMap[], shouldEscape: boolean): 
                     const matched =
                         branch.path === null ? true : Boolean(resolvePath(branch.path, scopes));
                     if (matched) {
-                        out += evalNodes(branch.body, scopes, shouldEscape);
+                        out += evalNodes(branch.body, scopes, allowHtml);
                         break;
                     }
                 }
@@ -327,7 +329,7 @@ const evalNodes = (nodes: AstNode[], scopes: DataMap[], shouldEscape: boolean): 
                 if (Array.isArray(list)) {
                     for (const item of list) {
                         const loopScope: DataMap = { [node.alias]: item };
-                        out += evalNodes(node.body, [...scopes, loopScope], shouldEscape);
+                        out += evalNodes(node.body, [...scopes, loopScope], allowHtml);
                     }
                 }
                 break;
@@ -340,7 +342,7 @@ const evalNodes = (nodes: AstNode[], scopes: DataMap[], shouldEscape: boolean): 
                 for (const c of node.cases) {
                     const isMatch = c.match === null ? true : targetStr === c.match;
                     if (isMatch) {
-                        out += evalNodes(c.body, scopes, shouldEscape);
+                        out += evalNodes(c.body, scopes, allowHtml);
                         break;
                     }
                 }
@@ -350,9 +352,9 @@ const evalNodes = (nodes: AstNode[], scopes: DataMap[], shouldEscape: boolean): 
             case "fallback": {
                 const val = resolvePath(node.path, scopes);
                 if (!isEmptyForFallback(val)) {
-                    out += formatOutput(val, false, shouldEscape);
+                    out += formatOutput(val, false, allowHtml);
                 } else {
-                    out += evalNodes(node.body, scopes, shouldEscape);
+                    out += evalNodes(node.body, scopes, allowHtml);
                 }
                 break;
             }
@@ -368,9 +370,9 @@ export const renderDynamicTemplate = (
     options: RenderOptions = {}
 ): string => {
     if (typeof template !== "string" || !isRecord(data)) return "";
-    const shouldEscape = options.escapeHtml ?? true;
+    const allowHtml = options.allowHtml ?? options.escapeHtml === false;
     const { nodes } = parseNodes(template, 0, []);
-    return evalNodes(nodes, [data], shouldEscape);
+    return evalNodes(nodes, [data], allowHtml);
 };
 
 const renderEngine = (data: { template?: unknown } & DataMap, options?: RenderOptions): string => {
