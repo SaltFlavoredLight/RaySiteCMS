@@ -34,8 +34,11 @@ async function deriveKey(
     false,
     ["deriveBits"]
   );
+  const saltBuffer = new ArrayBuffer(salt.byteLength);
+  new Uint8Array(saltBuffer).set(salt);
+
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    { name: "PBKDF2", hash: "SHA-256", salt: saltBuffer, iterations },
     keyMaterial,
     KEY_BYTES * 8
   );
