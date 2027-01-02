@@ -1,6 +1,6 @@
 import type { AppContext } from '#src/honoAppType'
 import { eq } from 'drizzle-orm'
-import { themes } from '#/drizzle/schema'
+import { themes } from '#/drizzle/schema/index'
 import database from '#/drizzle'
 import { renderDynamicTemplate } from '#/render/engine'
 import { textContentTypes, binaryContentTypes, isTextContentType, getExtension } from '#/utils/contentTypes'
