@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { eq } from 'drizzle-orm'
 import database, { assets } from '#/drizzle'
-import type { AppContext } from '#/honoContextType'
+import type { AppContext } from '#src/honoAppType.js'
 
 // Serve a single media asset using its UUID and stored file extension.
 // accapt any File Extension, even it it's in wrong type and encoded.

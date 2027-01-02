@@ -1,4 +1,4 @@
-import type { AppContext } from '#/honoContextType'
+import type { AppContext } from '#src/honoAppType'
 import { eq } from 'drizzle-orm'
 import { themes } from '#/drizzle/schema'
 import database from '#/drizzle'

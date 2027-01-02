@@ -1,4 +1,4 @@
-import type { AppContext } from '#/honoContextType'
+import type { AppContext } from '#src/honoAppType.js'
 import renderEngine from '#/render/engine'
 import processContent from '#/render/contentProcesser'
 
