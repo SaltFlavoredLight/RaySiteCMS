@@ -17,4 +17,5 @@ Now let's update
 - [ ] Implement Better Auth
 - [ ] Show Stack
 - [ ] Add UI
+- [ ] Add Nice README and Docs
 - [ ] Release
