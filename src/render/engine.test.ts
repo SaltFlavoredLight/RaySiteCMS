@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import renderEngine, { renderDynamicTemplate } from "./engine";
+import markdownToHTML from "./markdown";
 
 describe("Dynamic Template Engine", () => {
   // 1. Simple path resolution + raysite prefix + case-insensitive fallback
@@ -81,6 +82,28 @@ describe("Dynamic Template Engine", () => {
     // Expected output:
     // "<article><b>Bold</b> <i>Italic</i></article>"
     expect(result).toBe("<article><b>Bold</b> <i>Italic</i></article>");
+  });
+
+  it("allows all interpolations to render as HTML when allowHtml is enabled", () => {
+    const result = renderEngine(
+      {
+        template: `<article>{{article:safeHtml}} {{article:text}}</article>`,
+        article: { safeHtml: "<b>Bold</b>", text: "Trusted & safe" },
+      },
+      { allowHtml: true },
+    );
+
+    expect(result).toBe("<article><b>Bold</b> Trusted & safe</article>");
+  });
+
+  it("renders Markdown-generated HTML in the page content slot", () => {
+    const content = markdownToHTML("Welcome to my Blog!")[`html`];
+    const result = renderEngine({
+      template: `<main>{{raysite:content:html:raw}}</main>`,
+      raysite: { content: { html: content } },
+    });
+
+    expect(result).toBe("<main><p>Welcome to my Blog!</p>\n</main>");
   });
 
   // 7. #if / #elseIf / #else branching

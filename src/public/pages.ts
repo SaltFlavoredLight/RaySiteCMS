@@ -112,7 +112,9 @@ const pageRequest = async function (c: AppContext) {
         settings: {},
     }
 
-    return c.html(renderEngine(templateData), 200)
+    return c.html(renderEngine(templateData, {
+        allowHtml: true
+    }), 200)
 }
 export { pageRequest }
 export default pageRequest
