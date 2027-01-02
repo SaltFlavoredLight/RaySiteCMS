@@ -13,6 +13,8 @@ Expressions inject values from the data source (referred to as `resource` or `da
   * `null` / `undefined` / missing path → `""` (empty string)
   * Primitives (`string`, `number`, `boolean`) → `String(value)`
   * Objects / Arrays → `JSON.stringify(value)`
+  * Values are HTML-escaped by default. Append `:raw` to render trusted HTML without escaping (for example, `{{raysite:content:html:raw}}`).
+  * Pass `{ allowHtml: true }` to `renderEngine` or `renderDynamicTemplate` to disable HTML escaping for all interpolations. The default is `false`; `:raw` remains an explicit per-value override.
 * **Not allowed:** Nested interpolation inside a placeholder such as `{{a:{{b}}}}` is invalid.
 
 ---
